@@ -11,8 +11,8 @@ void Foc_motor_init(FocMotorId_t id, FocMotor_Config_t config) {
             config.min_velocity, config.max_velocity);
     PID_Init(&result.velocity_pid, config.velocity_kp, config.velocity_ki, config.velocity_kd,
             config.min_iq, config.max_iq);
-    PID_Init(&result.iq_pid, config.iq_kp, config.iq_ki, 0, 0, 1);
-    PID_Init(&result.id_pid, config.id_kp, config.id_ki, 0, 0, 1);
+    PID_Init(&result.iq_pid, config.iq_kp, config.iq_ki, 0, -1, 1);
+    PID_Init(&result.id_pid, config.id_kp, config.id_ki, 0, -1, 1);
     // Initialize setpoints to 0
     result.position_pid.setpoint = 0;
     result.velocity_pid.setpoint = 0;
