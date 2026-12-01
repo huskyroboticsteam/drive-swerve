@@ -1,19 +1,19 @@
 #include "motor_control.h"
 
-MotorControl_State_t motor_states[MOTOR_COUNT];
+MotorControl_State_t MotorControl_states[MOTOR_COUNT];
 
 void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config) {
     Hall_Init(id, hall_config);
     Drv8323_Init(id, drv_config);
 
-    motor_states[id] = (MotorControl_State_t){
+    MotorControl_states[id] = (MotorControl_State_t){
         .mode = MOTOR_MODE_IDLE,
         .control_mode = MOTOR_CONTROL_RAW
     };
 }
 
 void MotorControl_Idle(size_t id, GateDriver_t config) {
-    motor_states[id].mode = MOTOR_MODE_IDLE;
+    MotorControl_states[id].mode = MOTOR_MODE_IDLE;
     // Set state to hi-z
     Commutation_DrivePin(config.a, GATE_HIZ, 0);
     Commutation_DrivePin(config.b, GATE_HIZ, 0);
@@ -21,27 +21,27 @@ void MotorControl_Idle(size_t id, GateDriver_t config) {
 }
 
 void MotorControl_Foc(size_t id, FocMotor_Config_t config) {
-    motor_states[id].mode = MOTOR_MODE_FOC;
+    MotorControl_states[id].mode = MOTOR_MODE_FOC;
     Foc_motor_init(id, config);
 }
 
 void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
-    motor_states[id].mode = MOTOR_MODE_6STEP;
-    PID_Init(&motor_states[id].commutation_velocity_pid,
+    MotorControl_states[id].mode = MOTOR_MODE_6STEP;
+    PID_Init(&MotorControl_states[id].commutation_velocity_pid,
             config.vel_kp, config.vel_ki, config.vel_kd, 0, 1);
-    PID_Init(&motor_states[id].commutation_position_pid,
+    PID_Init(&MotorControl_states[id].commutation_position_pid,
             config.pos_kp, config.vel_ki, config.vel_kd, config.vel_min, config.vel_max);
     Commutation_Init(id, config.gate_driver);
 }
 
 void MotorControl_SetDuty(size_t id, float duty) {
-    motor_states[id].control_mode = MOTOR_CONTROL_RAW;
+    MotorControl_states[id].control_mode = MOTOR_CONTROL_RAW;
     if (duty > 1) {
         duty = 1;
     } else if (duty < 0) {
         duty = 0;
     }
-    switch (motor_states[id].mode) {
+    switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
             Commutation_SetDuty(id, duty);
             break;
@@ -60,23 +60,23 @@ void MotorControl_SetDuty(size_t id, float duty) {
 static void MotorControl_UpdateMotorPosition(size_t id) {
     // TODO: measure encoders
     float measured_position = 0;
-    PID_Update(&motor_states[id].commutation_position_pid, measured_position);
+    PID_Update(&MotorControl_states[id].commutation_position_pid, measured_position);
 }
 
 static void MotorControl_UpdateMotorVelocity(size_t id) {
     // TODO: measure encoders
     float measured_velocity = 0;
-    PID_Update(&motor_states[id].commutation_velocity_pid, measured_velocity);
+    PID_Update(&MotorControl_states[id].commutation_velocity_pid, measured_velocity);
 }
 
 void MotorControl_SetVelocity(size_t id, float velocity) {
-    motor_states[id].control_mode = MOTOR_CONTROL_VELOCITY;
-    switch (motor_states[id].mode) {
+    MotorControl_states[id].control_mode = MOTOR_CONTROL_VELOCITY;
+    switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
-            motor_states[id].commutation_velocity_pid.setpoint = velocity;
+            MotorControl_states[id].commutation_velocity_pid.setpoint = velocity;
             MotorControl_UpdateMotorVelocity(id);
             uint32_t tick = HAL_GetTick();
-            motor_states[id].last_velocity_update = tick;
+            MotorControl_states[id].last_velocity_update = tick;
             break;
         case MOTOR_MODE_FOC:
             // the disabling is needed in case we get really unlucky with interrupt timing
@@ -93,15 +93,15 @@ void MotorControl_SetVelocity(size_t id, float velocity) {
 }
 
 void MotorControl_SetPosition(size_t id, float position) {
-    motor_states[id].control_mode = MOTOR_CONTROL_POSITION;
-    switch (motor_states[id].mode) {
+    MotorControl_states[id].control_mode = MOTOR_CONTROL_POSITION;
+    switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
-            motor_states[id].commutation_position_pid.setpoint = position;
+            MotorControl_states[id].commutation_position_pid.setpoint = position;
             MotorControl_UpdateMotorPosition(id);
             MotorControl_UpdateMotorVelocity(id);
             uint32_t tick = HAL_GetTick();
-            motor_states[id].last_velocity_update = tick;
-            motor_states[id].last_position_update = tick;
+            MotorControl_states[id].last_velocity_update = tick;
+            MotorControl_states[id].last_position_update = tick;
             break;
         case MOTOR_MODE_FOC:
             // the disabling is needed in case we get really unlucky with interrupt timing
@@ -120,23 +120,23 @@ void MotorControl_SetPosition(size_t id, float position) {
 void MotorControl_UpdateMotors() {
     uint32_t tick = HAL_GetTick();
     for (size_t i = 0; i < MOTOR_COUNT; ++i) {
-        if (motor_states[i].mode == MOTOR_MODE_6STEP) {
-            switch (motor_states[i].control_mode) {
+        if (MotorControl_states[i].mode == MOTOR_MODE_6STEP) {
+            switch (MotorControl_states[i].control_mode) {
                 case MOTOR_CONTROL_POSITION: {
-                    uint32_t next_pos_tick = motor_states[i].last_position_update
+                    uint32_t next_pos_tick = MotorControl_states[i].last_position_update
                         + COMMUTATION_POSITION_FREQUENCY;
                     if (tick >= next_pos_tick) {
                         MotorControl_UpdateMotorPosition(i);
-                        motor_states[i].last_position_update = tick;
+                        MotorControl_states[i].last_position_update = tick;
                     }
                 }
                 /* fallthrough */
                 case MOTOR_CONTROL_VELOCITY: {
-                    uint32_t next_vel_tick = motor_states[i].last_velocity_update
+                    uint32_t next_vel_tick = MotorControl_states[i].last_velocity_update
                         + COMMUTATION_VELOCITY_FREQUENCY;
                     if (tick >= next_vel_tick) {
                         MotorControl_UpdateMotorVelocity(i);
-                        motor_states[i].last_velocity_update = tick;
+                        MotorControl_states[i].last_velocity_update = tick;
                     }
                 }
                 /* fallthrough */

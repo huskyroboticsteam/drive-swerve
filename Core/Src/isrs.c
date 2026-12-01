@@ -3,47 +3,49 @@
 #include "rev_throughbore_encoder.h"
 #include "drv8323.h"
 #include "main.h"
+#include "motor_control.h"
 #include <stdio.h>
+
+static void ReadHall(size_t id) {
+    HallState_t state = Hall_Update(id);
+    // TODO: extract velocity information
+    // TODO: store results somewhere accessable to foc and commutation pid
+    if (MotorControl_states[id].mode == MOTOR_MODE_6STEP) {
+        Commutation_UpdateGateDriver(id, state);
+    }
+}
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
     for (HallId_t i = 0; i < HALL_COUNT; ++i) {
         if (htim == Hall_configs[i].timer1 || htim == Hall_configs[i].timer2) {
-            HallState_t state = Hall_Update(i);
-            Commutation_UpdateGateDriver(i, state);
+            ReadHall(i);
         }
     }
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-
 	for (int i = 0; i < QUADRATURE_COUNT; ++i) {
 		if (htim == tim_list[i]->htim) {
 			Quadrature_HAL_TIM_PeriodElapsedCallback(i);
 		}
 	}
-//	if (htim->Instance == TIM4) {
-//		Quadrature_HAL_TIM_PeriodElapsedCallback(0);
-//		return;
-//	}
 }
 
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
-{
-  for (int i = 0; i < DRV8323_COUNT; i++) {
-	  if (GPIO_Pin == Drv8323_configs[i].fault_pin) {
-		  Commutation_SetDuty(i, 0);
-		  uint16_t reg1 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_1);
-		  uint16_t reg2 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_2);
-		  uint8_t output[] = "(id: x) fault registers: xxxx xxxx\r\n";
-		  sprintf((char*)output, "(id: %d) fault registers: %04x %04x\r\n", i, reg1, reg2);
-		  HAL_UART_Transmit(&huart5, output, sizeof(output)-1, 100);
-	  }
-  }
-  for (int i = 0; i < HALL_COUNT; ++i) {
-      if (GPIO_Pin == Hall_configs[i].c_gpio_pin) {
-          HallState_t state = Hall_Update(i);
-          Commutation_UpdateGateDriver(i, state);
-      }
-  }
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+    for (int i = 0; i < DRV8323_COUNT; i++) {
+        if (GPIO_Pin == Drv8323_configs[i].fault_pin) {
+            Commutation_SetDuty(i, 0);
+            uint16_t reg1 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_1);
+            uint16_t reg2 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_2);
+            uint8_t output[] = "(id: x) fault registers: xxxx xxxx\r\n";
+            sprintf((char*)output, "(id: %d) fault registers: %04x %04x\r\n", i, reg1, reg2);
+            HAL_UART_Transmit(&huart5, output, sizeof(output)-1, 100);
+        }
+    }
+    for (int i = 0; i < HALL_COUNT; ++i) {
+        if (GPIO_Pin == Hall_configs[i].c_gpio_pin) {
+            ReadHall(i);
+        }
+    }
 }
 

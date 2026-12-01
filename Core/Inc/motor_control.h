@@ -58,6 +58,6 @@ void MotorControl_SetPosition(size_t id, float position);
 // Should be ran in the main loop
 void MotorControl_UpdateMotors();
 
-extern MotorControl_State_t motor_states[MOTOR_COUNT];
+extern MotorControl_State_t MotorControl_states[MOTOR_COUNT];
 
 #endif
