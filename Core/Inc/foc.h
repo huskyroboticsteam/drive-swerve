@@ -7,8 +7,8 @@
 #include "pid.h"
 #include "commutation.h"
 
-#define FOC_VELOCITY_PID_FREQUENCY 32 // 20kHz / 32 = 625 Hz
-#define FOC_POSITION_PID_FREQUENCY 64 // 20Khz / 64 = 312.5 Hz
+#define FOC_VELOCITY_PID_FREQUENCY 20 // 20kHz / 20 = 1kHz
+#define FOC_POSITION_PID_FREQUENCY 40 // 20Khz / 40 = 500 Hz
 
 #define FOC_MOTOR_COUNT 2
 
@@ -21,8 +21,12 @@ typedef struct {
     uint32_t position_pid_counter; // reset to PID_FREQUENCY and decrement once each time iq_pid loop is done
     ADC_HandleTypeDef *current_sense;
     GateDriver_t gate_driver;
-    bool position_control;
-    bool enabled;
+    enum {
+        FOC_DISABLED,
+        FOC_TORQUE,
+        FOC_VELOCITY,
+        FOC_POSITION
+    } mode;
 } FocMotor_t;
 
 typedef struct {

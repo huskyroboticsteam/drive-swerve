@@ -24,8 +24,7 @@ void Foc_motor_init(FocMotorId_t id, FocMotor_Config_t config) {
 
     result.current_sense = config.current_sense;
     result.gate_driver = config.pwm_pins;
-    result.position_control = false;
-    result.enabled = false;
+    result.mode = FOC_DISABLED;
 
     // Set state to hi-z
     Commutation_DrivePin(result.gate_driver.a, GATE_HIZ, 0);
@@ -49,7 +48,7 @@ static float clamp(float x, float low, float high) {
 void Foc_motor_step(FocMotorId_t id) {
     // note that volatile attribute is discarded here, which is fine in theory
     FocMotor_t *config = (FocMotor_t *)&Foc_motors[id];
-    if (!config->enabled) {
+    if (config->mode == FOC_DISABLED) {
         // Set state to hi-z
         Commutation_DrivePin(config->gate_driver.a, GATE_HIZ, 0);
         Commutation_DrivePin(config->gate_driver.b, GATE_HIZ, 0);
@@ -64,12 +63,12 @@ void Foc_motor_step(FocMotorId_t id) {
     float velocity_estimate = 0; // electrical rev / s
 
     // Outer pid
-    if (config->position_control && --config->position_pid_counter == 0) {
+    if (config->mode == FOC_POSITION && --config->position_pid_counter == 0) {
         config->position_pid_counter = FOC_POSITION_PID_FREQUENCY;
         float new_vel = PID_Update(&config->position_pid, position_estimate);
         config->velocity_pid.setpoint = new_vel;
     }
-    if (--config->velocity_pid_counter == 0) {
+    if (config->mode >= FOC_VELOCITY && --config->velocity_pid_counter == 0) {
         config->velocity_pid_counter = FOC_VELOCITY_PID_FREQUENCY;
         float new_iq = PID_Update(&config->velocity_pid, velocity_estimate);
         config->iq_pid.setpoint = new_iq;

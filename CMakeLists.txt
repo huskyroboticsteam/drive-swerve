@@ -55,6 +55,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/drv8323.c
     Core/Src/current_sense.c
     Core/Src/foc.c
+    Core/Src/motor_control.c
 )
 
 # Add include paths
