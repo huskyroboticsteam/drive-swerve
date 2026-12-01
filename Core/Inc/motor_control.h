@@ -7,6 +7,7 @@
 #include "drv8323.h"
 #include "foc.h"
 #include "pid.h"
+#include "commutation.h"
 
 #define MOTOR_ID_DRIVE 0
 #define MOTOR_ID_SWERVE 1
@@ -18,9 +19,9 @@
 
 typedef struct {
     volatile enum {
+        MOTOR_MODE_IDLE = 0,
         MOTOR_MODE_6STEP,
-        MOTOR_MODE_FOC,
-        MOTOR_MODE_IDLE
+        MOTOR_MODE_FOC
     } mode;
     volatile enum {
         MOTOR_CONTROL_RAW,
@@ -34,7 +35,7 @@ typedef struct {
     PID_Controller_t commutation_position_pid;
 } MotorControl_State_t;
 
-void MotorControl_init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config);
+void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config);
 
 typedef struct {
     GateDriver_t gate_driver;

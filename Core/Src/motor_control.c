@@ -1,6 +1,6 @@
 #include "motor_control.h"
 
-MotorControl_State_t MotorControl_states[MOTOR_COUNT];
+MotorControl_State_t MotorControl_states[MOTOR_COUNT] = {0};
 
 void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config) {
     Hall_Init(id, hall_config);
