@@ -21,17 +21,25 @@ void MotorControl_Idle(size_t id, GateDriver_t config) {
 }
 
 void MotorControl_Foc(size_t id, FocMotor_Config_t config) {
-    MotorControl_states[id].mode = MOTOR_MODE_FOC;
     Foc_motor_init(id, config);
+    // Do this at end in case interrupts are poorly timed
+    MotorControl_states[id].mode = MOTOR_MODE_FOC;
 }
 
 void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
-    MotorControl_states[id].mode = MOTOR_MODE_6STEP;
     PID_Init(&MotorControl_states[id].commutation_velocity_pid,
             config.vel_kp, config.vel_ki, config.vel_kd, 0, 1);
     PID_Init(&MotorControl_states[id].commutation_position_pid,
             config.pos_kp, config.vel_ki, config.vel_kd, config.vel_min, config.vel_max);
+
+    Commutation_SetDuty(id, 0);
     Commutation_Init(id, config.gate_driver);
+
+    // Read current hall state to initialize starting phase
+    HallState_t state = Hall_Update(id);
+    Commutation_UpdateGateDriver(id, state);
+    // Do this update at the end in case interrupts are poorly timed
+    MotorControl_states[id].mode = MOTOR_MODE_6STEP;
 }
 
 void MotorControl_SetDuty(size_t id, float duty) {

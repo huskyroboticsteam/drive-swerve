@@ -17,12 +17,12 @@
 #define COMMUTATION_POSITION_FREQUENCY 2 // 500Hz
 
 typedef struct {
-    enum {
+    volatile enum {
         MOTOR_MODE_6STEP,
         MOTOR_MODE_FOC,
         MOTOR_MODE_IDLE
     } mode;
-    enum {
+    volatile enum {
         MOTOR_CONTROL_RAW,
         MOTOR_CONTROL_VELOCITY,
         MOTOR_CONTROL_POSITION
