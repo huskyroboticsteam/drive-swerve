@@ -8,7 +8,7 @@ void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config
 
     MotorControl_states[id] = (MotorControl_State_t){
         .mode = MOTOR_MODE_IDLE,
-        .control_mode = MOTOR_CONTROL_RAW
+        .control_mode = MOTOR_CONTROL_TORQUE
     };
 }
 
@@ -42,21 +42,22 @@ void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
     MotorControl_states[id].mode = MOTOR_MODE_6STEP;
 }
 
-void MotorControl_SetDuty(size_t id, float duty) {
-    MotorControl_states[id].control_mode = MOTOR_CONTROL_RAW;
-    if (duty > 1) {
-        duty = 1;
-    } else if (duty < 0) {
-        duty = 0;
-    }
+void MotorControl_SetTorque(size_t id, float torque) {
+    MotorControl_states[id].control_mode = MOTOR_CONTROL_TORQUE;
     switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
-            Commutation_SetDuty(id, duty);
+            // TODO: fix negative values
+            if (torque > 1) {
+                torque = 1;
+            } else if (torque < 0) {
+                torque = 0;
+            }
+            Commutation_SetDuty(id, torque);
             break;
         case MOTOR_MODE_FOC:
             // the disabling is needed in case we get really unlucky with interrupt timing
             Foc_motors[id].mode = FOC_DISABLED;
-            Foc_motors[id].iq_pid.setpoint = duty;
+            Foc_motors[id].iq_pid.setpoint = torque;
             Foc_motors[id].mode = FOC_TORQUE;
             break;
         case MOTOR_MODE_IDLE:
@@ -68,13 +69,15 @@ void MotorControl_SetDuty(size_t id, float duty) {
 static void MotorControl_UpdateMotorPosition(size_t id) {
     // TODO: measure encoders
     float measured_position = 0;
-    PID_Update(&MotorControl_states[id].commutation_position_pid, measured_position);
+    float new_velocity = PID_Update(&MotorControl_states[id].commutation_position_pid, measured_position);
+    MotorControl_states[id].commutation_velocity_pid.setpoint = new_velocity;
 }
 
 static void MotorControl_UpdateMotorVelocity(size_t id) {
     // TODO: measure encoders
     float measured_velocity = 0;
-    PID_Update(&MotorControl_states[id].commutation_velocity_pid, measured_velocity);
+    float duty = PID_Update(&MotorControl_states[id].commutation_velocity_pid, measured_velocity);
+    Commutation_SetDuty(id, duty);
 }
 
 void MotorControl_SetVelocity(size_t id, float velocity) {
@@ -148,7 +151,7 @@ void MotorControl_UpdateMotors() {
                     }
                 }
                 /* fallthrough */
-                case MOTOR_CONTROL_RAW:
+                case MOTOR_CONTROL_TORQUE:
                     break;
             }
         }

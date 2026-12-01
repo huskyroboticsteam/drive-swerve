@@ -24,7 +24,7 @@ typedef struct {
         MOTOR_MODE_FOC
     } mode;
     volatile enum {
-        MOTOR_CONTROL_RAW,
+        MOTOR_CONTROL_TORQUE,
         MOTOR_CONTROL_VELOCITY,
         MOTOR_CONTROL_POSITION
     } control_mode;
@@ -51,8 +51,8 @@ void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config);
 
 // Functions to change setpoints (automatically changes control mode)
 
-// duty should be between 0 and 1
-void MotorControl_SetDuty(size_t id, float duty);
+// In 6step control, torque is actually duty cycle and should be between -1 and 1
+void MotorControl_SetTorque(size_t id, float torque);
 void MotorControl_SetVelocity(size_t id, float velocity);
 void MotorControl_SetPosition(size_t id, float position);
 
