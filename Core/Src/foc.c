@@ -3,9 +3,9 @@
 #include "current_sense.h"
 #include <math.h>
 
-volatile FocMotor_t Foc_motors[FOC_MOTOR_COUNT] = {0};
+volatile FocMotor_t Foc_motors[MOTOR_COUNT] = {0};
 
-void Foc_motor_init(FocMotorId_t id, FocMotor_Config_t config) {
+void Foc_motor_init(MotorId_t id, FocMotor_Config_t config) {
     FocMotor_t result;
     PID_Init(&result.position_pid, config.position_kp, config.position_ki, config.position_kd,
             config.min_velocity, config.max_velocity);
@@ -45,7 +45,7 @@ static float clamp(float x, float low, float high) {
     return x;
 }
 
-void Foc_motor_step(FocMotorId_t id) {
+void Foc_motor_step(MotorId_t id) {
     // note that volatile attribute is discarded here, which is fine in theory
     FocMotor_t *config = (FocMotor_t *)&Foc_motors[id];
     if (config->mode == FOC_DISABLED) {

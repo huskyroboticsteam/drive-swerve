@@ -1,11 +1,11 @@
 #include "commutation.h"
 
-GateDriver_t configs[GATE_DRIVER_COUNT] = {0};
+GateDriver_t configs[MOTOR_COUNT] = {0};
 
 // Current duty cycle being ran at, updated via set duty cycle
-float duty_cycles[GATE_DRIVER_COUNT] = {0};
+volatile float duty_cycles[MOTOR_COUNT] = {0};
 
-const GateState_t *states[GATE_DRIVER_COUNT] = {0};
+const GateState_t *states[MOTOR_COUNT] = {0};
 
 // Mapping from beccas code of hall to gate driver
 // Might depend on motor?
@@ -40,7 +40,7 @@ void Commutation_DrivePin(PWMPin_t pin, GateState_t state, float duty) {
     }
 }
 
-static void Commutation_SetGateStates(GateDriverId_t id, const GateState_t states[static 3]) {
+static void Commutation_SetGateStates(MotorId_t id, const GateState_t states[static 3]) {
     float duty = duty_cycles[id];
     GateDriver_t pins = configs[id];
     Commutation_DrivePin(pins.a, states[0], duty);
@@ -48,13 +48,13 @@ static void Commutation_SetGateStates(GateDriverId_t id, const GateState_t state
     Commutation_DrivePin(pins.c, states[2], duty);
 }
 
-void Commutation_UpdateGateDriver(GateDriverId_t id, HallState_t state) {
+void Commutation_UpdateGateDriver(MotorId_t id, HallState_t state) {
     const GateState_t *comm_state = commutation_map[state.state];
     Commutation_SetGateStates(id, comm_state);
     states[id] = comm_state;
 }
 
-void Commutation_Init(GateDriverId_t id, GateDriver_t config) {
+void Commutation_Init(MotorId_t id, GateDriver_t config) {
     configs[id] = config;
     Commutation_SetGateStates(id, commutation_map[0]);
     HAL_TIM_PWM_Start(config.a.tim, config.a.tim_channel);
@@ -62,7 +62,7 @@ void Commutation_Init(GateDriverId_t id, GateDriver_t config) {
     HAL_TIM_PWM_Start(config.c.tim, config.c.tim_channel);
 }
 
-void Commutation_SetDuty(GateDriverId_t id, float duty) {
+void Commutation_SetDuty(MotorId_t id, float duty) {
     duty_cycles[id] = duty;
     Commutation_SetGateStates(id, states[id]);
 }

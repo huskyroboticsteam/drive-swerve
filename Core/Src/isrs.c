@@ -4,6 +4,7 @@
 #include "drv8323.h"
 #include "main.h"
 #include "motor_control.h"
+#include "motor_info.h"
 #include <stdio.h>
 
 static void ReadHall(size_t id) {
@@ -16,7 +17,7 @@ static void ReadHall(size_t id) {
 }
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
-    for (HallId_t i = 0; i < HALL_COUNT; ++i) {
+    for (MotorId_t i = 0; i < MOTOR_COUNT; ++i) {
         if (htim == Hall_configs[i].timer1 || htim == Hall_configs[i].timer2) {
             ReadHall(i);
         }
@@ -32,7 +33,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 }
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-    for (int i = 0; i < DRV8323_COUNT; i++) {
+    for (MotorId_t i = 0; i < MOTOR_COUNT; i++) {
         if (GPIO_Pin == Drv8323_configs[i].fault_pin) {
             Commutation_SetDuty(i, 0);
             uint16_t reg1 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_1);
@@ -42,7 +43,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
             HAL_UART_Transmit(&huart5, output, sizeof(output)-1, 100);
         }
     }
-    for (int i = 0; i < HALL_COUNT; ++i) {
+    for (MotorId_t i = 0; i < MOTOR_COUNT; ++i) {
         if (GPIO_Pin == Hall_configs[i].c_gpio_pin) {
             ReadHall(i);
         }

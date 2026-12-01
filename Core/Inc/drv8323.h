@@ -4,13 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "stm32g4xx_hal.h"
+#include "motor_info.h"
 
 // Adapted from Becca's driver
-
-#define DRV8323_COUNT 2
-
-#define DRV8323_ID_DRIVE 0
-#define DRV8323_ID_SWERVE 1
 
 typedef struct {
     SPI_HandleTypeDef *spi;
@@ -140,16 +136,14 @@ typedef union {
     uint16_t full_value;
 } Drv8323_CSA_Control_t;
 
-typedef size_t Drv8323Id_t;
+extern Drv8323_t Drv8323_configs[MOTOR_COUNT];
 
-extern Drv8323_t Drv8323_configs[DRV8323_COUNT];
+void Drv8323_Init(MotorId_t id, Drv8323_t config);
 
-void Drv8323_Init(Drv8323Id_t id, Drv8323_t config);
+void Drv8323_SetEnable(MotorId_t id, bool enable);
 
-void Drv8323_SetEnable(Drv8323Id_t id, bool enable);
+void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value);
 
-void Drv8323_SetRegister(Drv8323Id_t id, uint8_t reg, uint16_t value);
-
-uint16_t Drv8323_GetRegister(Drv8323Id_t id, uint8_t reg);
+uint16_t Drv8323_GetRegister(MotorId_t id, uint8_t reg);
 
 #endif

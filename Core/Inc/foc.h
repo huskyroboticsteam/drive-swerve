@@ -6,11 +6,10 @@
 #include <stddef.h>
 #include "pid.h"
 #include "commutation.h"
+#include "motor_info.h"
 
 #define FOC_VELOCITY_PID_FREQUENCY 20 // 20kHz / 20 = 1kHz
 #define FOC_POSITION_PID_FREQUENCY 40 // 20Khz / 40 = 500 Hz
-
-#define FOC_MOTOR_COUNT 2
 
 typedef struct {
     PID_Controller_t position_pid;
@@ -41,18 +40,16 @@ typedef struct {
     GateDriver_t pwm_pins;
 } FocMotor_Config_t;
 
-extern volatile FocMotor_t Foc_motors[FOC_MOTOR_COUNT];
-
-typedef size_t FocMotorId_t;
+extern volatile FocMotor_t Foc_motors[MOTOR_COUNT];
 
 // Initializes a motor to run using FOC
 // current sense should be configured before this
 // Gate driver chip should be configured after this
-void Foc_motor_init(FocMotorId_t id, FocMotor_Config_t config);
+void Foc_motor_init(MotorId_t id, FocMotor_Config_t config);
 
 // Performs one step of FOC
 // Intended to be done during timer interrupt on start of one of PWM phases
 // Currently missing feed forward
-void Foc_motor_step(FocMotorId_t id);
+void Foc_motor_step(MotorId_t id);
 
 #endif

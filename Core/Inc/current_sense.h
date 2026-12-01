@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include "stm32g4xx_hal.h"
-#include "commutation.h"
+#include "motor_info.h"
 
 #define PHASE_COUNT 3
 

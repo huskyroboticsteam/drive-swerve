@@ -1,9 +1,9 @@
 #include <assert.h>
 #include "drv8323.h"
 
-Drv8323_t Drv8323_configs[DRV8323_COUNT];
+Drv8323_t Drv8323_configs[MOTOR_COUNT];
 
-void Drv8323_Init(Drv8323Id_t id, Drv8323_t config) {
+void Drv8323_Init(MotorId_t id, Drv8323_t config) {
     Drv8323_configs[id] = config;
     // Config mostly copied from Becca's code
     Drv8323_SetRegister(id, DRV8323_REG_DRIVER_CONTROL, (Drv8323_Driver_Control_t){
@@ -34,12 +34,12 @@ void Drv8323_Init(Drv8323Id_t id, Drv8323_t config) {
     }.full_value);
 }
 
-void Drv8323_SetEnable(Drv8323Id_t id, bool enable) {
+void Drv8323_SetEnable(MotorId_t id, bool enable) {
     Drv8323_t *config = &Drv8323_configs[id];
     HAL_GPIO_WritePin(config->enable_gpio, config->enable_pin, enable ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
-void Drv8323_SetRegister(Drv8323Id_t id, uint8_t reg, uint16_t value) {
+void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value) {
     uint16_t payload = (reg & 0x7) << 10 | (value & 0x3FF); 
     Drv8323_t *config = &Drv8323_configs[id];
 
@@ -60,7 +60,7 @@ void Drv8323_SetRegister(Drv8323Id_t id, uint8_t reg, uint16_t value) {
     HAL_Delay(1);
 }
 
-uint16_t Drv8323_GetRegister(Drv8323Id_t id, uint8_t reg) {
+uint16_t Drv8323_GetRegister(MotorId_t id, uint8_t reg) {
     uint16_t payload = (reg & 0x7) << 10 | 1 << 15;
     uint16_t data = 0;
     Drv8323_t *config = &Drv8323_configs[id];
