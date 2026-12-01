@@ -21,9 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "hall_encoders.h"
-#include "commutation.h"
-#include "drv8323.h"
+#include "motor_control.h"
 #include "CAN26/CAN26.h"
 
 /* USER CODE END Includes */
@@ -172,7 +170,7 @@ int main(void)
   MX_CORDIC_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  Hall_Init(HALL_ID_DRIVE, (HallConfig_t){
+  HallConfig_t drive_hall_config = {
             .timer1 = HALL_DRIVE_TIM1,
             .timer1_channel = HALL_DRIVE_TIM1_CHANNEL,
             .timer2 = HALL_DRIVE_TIM2,
@@ -183,8 +181,8 @@ int main(void)
             .b_gpio_pin = Hall_B_Drive_Pin,
             .c_gpio = Hall_C_Drive_GPIO_Port,
             .c_gpio_pin = Hall_C_Drive_Pin
-  });
-  Hall_Init(HALL_ID_SWERVE, (HallConfig_t){
+  };
+  HallConfig_t swerve_hall_config = (HallConfig_t){
             .timer1 = HALL_SWERV_TIM1,
             .timer1_channel = HALL_DRIVE_TIM1_CHANNEL,
             .timer2 = HALL_SWERV_TIM2,
@@ -195,8 +193,8 @@ int main(void)
             .b_gpio_pin = Hall_B_Swer_Pin,
             .c_gpio = Hall_C_Swer_GPIO_Port,
             .c_gpio_pin = Hall_C_Swer_Pin
-  });
-  Commutation_Init(DRIVER_ID_DRIVE, (GateDriver_t){
+  };
+  GateDriver_t drive_gatedriver = (GateDriver_t){
             .a = (PWMPin_t){
                 .tim = INHA_D_TIM,
                 .tim_channel = INHA_D_TIM_CHANNEL,
@@ -215,8 +213,8 @@ int main(void)
                 .lo_gpio = INLC_D_GPIO_Port,
                 .lo_gpio_pin = INLC_D_Pin
             }
-  });
-  Commutation_Init(DRIVER_ID_SWERVE, (GateDriver_t){
+  };
+  GateDriver_t swerve_gatedriver = (GateDriver_t){
             .a = (PWMPin_t){
                 .tim = INHA_S_TIM,
                 .tim_channel = INHA_S_TIM_CHANNEL,
@@ -235,9 +233,9 @@ int main(void)
                 .lo_gpio = INLC_S_GPIO_Port,
                 .lo_gpio_pin = INLC_S_Pin
             }
-  });
+  };
 
-  Drv8323_Init(DRV8323_ID_DRIVE, (Drv8323_t){
+  Drv8323_t drive_drv8323_config = (Drv8323_t){
             .spi = &hspi1,
             .cs_gpio = CS_D_GPIO_Port,
             .cs_pin = CS_D_Pin,
@@ -245,8 +243,8 @@ int main(void)
             .enable_pin = ENABLE_D_Pin,
             .fault_gpio = nFAULT_D_GPIO_Port,
             .fault_pin = nFAULT_D_Pin
-  });
-  Drv8323_Init(DRV8323_ID_SWERVE, (Drv8323_t){
+  };
+  Drv8323_t swerve_drv8323_config = (Drv8323_t){
             .spi = &hspi1,
             .cs_gpio = CS_S_GPIO_Port,
             .cs_pin = CS_S_Pin,
@@ -254,7 +252,7 @@ int main(void)
             .enable_pin = ENABLE_S_Pin,
             .fault_gpio = nFAULT_S_GPIO_Port,
             .fault_pin = nFAULT_S_Pin
-  });
+  };
 
   CANInit(CANHandle, &CANDevice);
 
@@ -267,11 +265,11 @@ int main(void)
 						   LL_CORDIC_INSIZE_16BITS,
 						   LL_CORDIC_OUTSIZE_16BITS);
 
-  // Start commutation (duty cycle of 0 at start)
-  HallState_t drive_state = Hall_Update(HALL_ID_DRIVE);
-  Commutation_UpdateGateDriver(DRIVER_ID_DRIVE, drive_state);
-  HallState_t swerve_state = Hall_Update(HALL_ID_SWERVE);
-  Commutation_UpdateGateDriver(DRIVER_ID_SWERVE, swerve_state);
+  // Initialize motors
+  MotorControl_Init(MOTOR_ID_DRIVE, drive_hall_config, drive_drv8323_config);
+  MotorControl_Idle(MOTOR_ID_DRIVE, drive_gatedriver);
+  MotorControl_Init(MOTOR_ID_SWERVE, swerve_hall_config, swerve_drv8323_config);
+  MotorControl_Idle(MOTOR_ID_SWERVE, swerve_gatedriver);
 
   /* USER CODE END 2 */
 
