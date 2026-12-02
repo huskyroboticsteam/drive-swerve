@@ -56,6 +56,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/current_sense.c
     Core/Src/foc.c
     Core/Src/motor_control.c
+    Core/Src/global_timer.c
 )
 
 # Add include paths

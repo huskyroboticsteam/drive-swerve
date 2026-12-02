@@ -5,15 +5,17 @@
 #include "main.h"
 #include "motor_control.h"
 #include "motor_info.h"
+#include "global_timer.h"
 #include <stdio.h>
 
 static void ReadHall(size_t id) {
     HallState_t state = Hall_Update(id);
-    // TODO: extract velocity information
-    // TODO: store results somewhere accessable to foc and commutation pid
     if (MotorControl_states[id].mode == MOTOR_MODE_6STEP) {
         Commutation_UpdateGateDriver(id, state);
     }
+    // TODO: extract velocity information
+    // TODO: store results somewhere accessable to foc and commutation pid
+
 }
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
@@ -30,6 +32,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 			Quadrature_HAL_TIM_PeriodElapsedCallback(i);
 		}
 	}
+    if (htim == GlobalTimer_tim) {
+        GlobalTimer_AddCycle();
+    }
 }
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
