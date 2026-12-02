@@ -43,7 +43,7 @@ void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value) {
     uint16_t payload = (reg & 0x7) << 11 | (value & 0x7FF); 
     Drv8323_t *config = &Drv8323_configs[id];
 
-    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_RESET);
     // Possibly need delay for lead time
     HAL_StatusTypeDef ret = HAL_SPI_Transmit(
         config->spi,
@@ -53,7 +53,7 @@ void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value) {
     );
     assert(ret == HAL_OK);
     // Possibly need delay for trail time
-    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_SET);
 
     // need delay between frames
     // Maybe insert at beginning based on state?
@@ -65,7 +65,7 @@ uint16_t Drv8323_GetRegister(MotorId_t id, uint8_t reg) {
     uint16_t data = 0;
     Drv8323_t *config = &Drv8323_configs[id];
 
-    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_RESET);
     // Possibly need delay for lead time
     HAL_StatusTypeDef ret = HAL_SPI_TransmitReceive(
         config->spi,
@@ -76,7 +76,7 @@ uint16_t Drv8323_GetRegister(MotorId_t id, uint8_t reg) {
     );
     assert(ret == HAL_OK);
     // Possibly need delay 
-    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_SET);
 
     HAL_Delay(1);
     return data;
