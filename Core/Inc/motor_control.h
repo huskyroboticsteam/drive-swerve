@@ -24,7 +24,7 @@ typedef struct {
         MOTOR_MODE_FOC
     } mode;
     volatile enum {
-        MOTOR_CONTROL_TORQUE,
+        MOTOR_CONTROL_RAW,
         MOTOR_CONTROL_VELOCITY,
         MOTOR_CONTROL_POSITION
     } control_mode;

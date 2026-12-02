@@ -8,7 +8,7 @@ void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config
 
     MotorControl_states[id] = (MotorControl_State_t){
         .mode = MOTOR_MODE_IDLE,
-        .control_mode = MOTOR_CONTROL_TORQUE
+        .control_mode = MOTOR_CONTROL_RAW
     };
 }
 
@@ -42,23 +42,23 @@ void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
     MotorControl_states[id].mode = MOTOR_MODE_6STEP;
 }
 
-void MotorControl_SetTorque(size_t id, float torque) {
-    MotorControl_states[id].control_mode = MOTOR_CONTROL_TORQUE;
+void MotorControl_SetRaw(size_t id, float raw) {
+    MotorControl_states[id].control_mode = MOTOR_CONTROL_RAW;
     switch (MotorControl_states[id].mode) {
-        case MOTOR_MODE_6STEP:
+        case MOTOR_MODE_6STEP: // duty cycle
             // TODO: fix negative values
-            if (torque > 1) {
-                torque = 1;
-            } else if (torque < 0) {
-                torque = 0;
+            if (raw > 1) {
+                raw = 1;
+            } else if (raw < 0) {
+                raw = 0;
             }
-            Commutation_SetDuty(id, torque);
+            Commutation_SetDuty(id, raw);
             break;
-        case MOTOR_MODE_FOC:
+        case MOTOR_MODE_FOC: // Iq
             // the disabling is needed in case we get really unlucky with interrupt timing
             Foc_motors[id].mode = FOC_DISABLED;
-            Foc_motors[id].iq_pid.setpoint = torque;
-            Foc_motors[id].mode = FOC_TORQUE;
+            Foc_motors[id].iq_pid.setpoint = raw;
+            Foc_motors[id].mode = FOC_CURRENT;
             break;
         case MOTOR_MODE_IDLE:
             // do nothing
@@ -151,7 +151,7 @@ void MotorControl_UpdateMotors() {
                     }
                 }
                 /* fallthrough */
-                case MOTOR_CONTROL_TORQUE:
+                case MOTOR_CONTROL_RAW:
                     break;
             }
         }

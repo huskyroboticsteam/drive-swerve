@@ -22,7 +22,7 @@ typedef struct {
     GateDriver_t gate_driver;
     enum {
         FOC_DISABLED,
-        FOC_TORQUE,
+        FOC_CURRENT,
         FOC_VELOCITY,
         FOC_POSITION
     } mode;
