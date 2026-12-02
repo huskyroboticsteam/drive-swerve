@@ -14,7 +14,9 @@ void Quadrature_EncoderInit(Quadrature_Encoder_t *enc, TIM_HandleTypeDef *htim) 
     enc->last_time_read = 0;
     enc->velocity = 0.0f;
     // Start the Encoder interface in HAL
-    HAL_TIM_Encoder_Start(enc->htim, TIM_CHANNEL_4);
+    HAL_TIM_Encoder_Start(enc->htim, TIM_CHANNEL_ALL);
+
+    tim_list[0] = enc;
 }
 
 // Call this more than once every 4 rotations
@@ -49,8 +51,8 @@ int32_t Quadrature_GetPosition(Quadrature_Encoder_t *enc) {
 
 void Absolute_EncoderInit(Absolute_Encoder_t *enc, TIM_HandleTypeDef *htim) {
     enc->htim = htim;
-    HAL_TIM_PWM_Start(enc->htim, RISING_EDGE_CHANNEL); // total period (rising edge) channel
-    HAL_TIM_PWM_Start(enc->htim, FALLING_EDGE_CHANNEL); //
+    HAL_TIM_IC_Start(enc->htim, RISING_EDGE_CHANNEL); // total period (rising edge) channel
+    HAL_TIM_IC_Start(enc->htim, FALLING_EDGE_CHANNEL); //
 }
 
 // Call this more than once every 4 rotations, returns angle in degrees

@@ -2,8 +2,6 @@
 
 static ADC_CurrentSense_t cs_table[MOTOR_COUNT] = {0};
 
-static uint16_t adc_offset[PHASE_COUNT] = {2048, 2048, 2048};
-
 static ADC_CurrentSense_t *find(const ADC_HandleTypeDef *hadc) {
     for (uint32_t i = 0; i < MOTOR_COUNT; i++) {
         if (cs_table[i].hadc == hadc) return &cs_table[i];
@@ -59,7 +57,7 @@ HAL_StatusTypeDef CurrentSense_Update(ADC_HandleTypeDef *hadc) {
 	if (st != HAL_OK) return st;
 
 	for (int i = 0; i < PHASE_COUNT; i++)
-		cs->phase_currents[i] = (float)((int32_t)adc_offset[i] - (int32_t)raw[i]) * A_PER_LSB;
+		cs->phase_currents[i] = (float)((int32_t)cs->offset[i] - (int32_t)raw[i]) * A_PER_LSB;
 	return HAL_OK;
 }
 

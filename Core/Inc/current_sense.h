@@ -22,7 +22,7 @@ typedef struct {
 
 
 HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc);
-HAL_StatusTypeDef CurrentSense_Get(ADC_HandleTypeDef *hadc);
+HAL_StatusTypeDef CurrentSense_Update(ADC_HandleTypeDef *hadc);
 const volatile float *CurrentSense_GetPhaseCurrents(ADC_HandleTypeDef *hadc);
 
 #endif // CURRENT_SENSE_H
