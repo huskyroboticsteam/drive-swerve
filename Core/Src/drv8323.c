@@ -40,7 +40,7 @@ void Drv8323_SetEnable(MotorId_t id, bool enable) {
 }
 
 void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value) {
-    uint16_t payload = (reg & 0x7) << 10 | (value & 0x3FF); 
+    uint16_t payload = (reg & 0x7) << 11 | (value & 0x7FF); 
     Drv8323_t *config = &Drv8323_configs[id];
 
     HAL_GPIO_WritePin(config->cs_gpio, config->cs_pin, GPIO_PIN_SET);
@@ -61,7 +61,7 @@ void Drv8323_SetRegister(MotorId_t id, uint8_t reg, uint16_t value) {
 }
 
 uint16_t Drv8323_GetRegister(MotorId_t id, uint8_t reg) {
-    uint16_t payload = (reg & 0x7) << 10 | 1 << 15;
+    uint16_t payload = (reg & 0x7) << 11 | 1 << 15;
     uint16_t data = 0;
     Drv8323_t *config = &Drv8323_configs[id];
 
