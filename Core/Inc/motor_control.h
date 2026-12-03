@@ -14,8 +14,8 @@
 
 #define MOTOR_COUNT 2
 
-#define COMMUTATION_VELOCITY_FREQUENCY 1 // 1kHz
-#define COMMUTATION_POSITION_FREQUENCY 2 // 500Hz
+#define COMMUTATION_VELOCITY_FREQUENCY 0.001 // 1kHz
+#define COMMUTATION_POSITION_FREQUENCY 0.002 // 500Hz
 
 typedef struct {
     volatile enum {
@@ -29,8 +29,8 @@ typedef struct {
         MOTOR_CONTROL_POSITION
     } control_mode;
     // TODO: add some sort of encoder mode here
-    uint32_t last_velocity_update;
-    uint32_t last_position_update;
+    float last_velocity_update;
+    float last_position_update;
     PID_Controller_t commutation_velocity_pid;
     PID_Controller_t commutation_position_pid;
 } MotorControl_State_t;

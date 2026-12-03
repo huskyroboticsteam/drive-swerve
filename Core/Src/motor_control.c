@@ -1,4 +1,5 @@
 #include "motor_control.h"
+#include "global_timer.h"
 
 MotorControl_State_t MotorControl_states[MOTOR_COUNT] = {0};
 
@@ -86,7 +87,7 @@ void MotorControl_SetVelocity(size_t id, float velocity) {
         case MOTOR_MODE_6STEP:
             MotorControl_states[id].commutation_velocity_pid.setpoint = velocity;
             MotorControl_UpdateMotorVelocity(id);
-            uint32_t tick = HAL_GetTick();
+            float tick = GlobalTimer_GetTime();
             MotorControl_states[id].last_velocity_update = tick;
             break;
         case MOTOR_MODE_FOC:
@@ -110,7 +111,7 @@ void MotorControl_SetPosition(size_t id, float position) {
             MotorControl_states[id].commutation_position_pid.setpoint = position;
             MotorControl_UpdateMotorPosition(id);
             MotorControl_UpdateMotorVelocity(id);
-            uint32_t tick = HAL_GetTick();
+            uint32_t tick = GlobalTimer_GetTime();
             MotorControl_states[id].last_velocity_update = tick;
             MotorControl_states[id].last_position_update = tick;
             break;
@@ -129,12 +130,12 @@ void MotorControl_SetPosition(size_t id, float position) {
 }
 
 void MotorControl_UpdateMotors() {
-    uint32_t tick = HAL_GetTick();
+    float tick = GlobalTimer_GetTime();
     for (size_t i = 0; i < MOTOR_COUNT; ++i) {
         if (MotorControl_states[i].mode == MOTOR_MODE_6STEP) {
             switch (MotorControl_states[i].control_mode) {
                 case MOTOR_CONTROL_POSITION: {
-                    uint32_t next_pos_tick = MotorControl_states[i].last_position_update
+                    float next_pos_tick = MotorControl_states[i].last_position_update
                         + COMMUTATION_POSITION_FREQUENCY;
                     if (tick >= next_pos_tick) {
                         MotorControl_UpdateMotorPosition(i);
@@ -143,7 +144,7 @@ void MotorControl_UpdateMotors() {
                 }
                 /* fallthrough */
                 case MOTOR_CONTROL_VELOCITY: {
-                    uint32_t next_vel_tick = MotorControl_states[i].last_velocity_update
+                    float next_vel_tick = MotorControl_states[i].last_velocity_update
                         + COMMUTATION_VELOCITY_FREQUENCY;
                     if (tick >= next_vel_tick) {
                         MotorControl_UpdateMotorVelocity(i);
