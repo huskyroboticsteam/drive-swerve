@@ -306,6 +306,7 @@ int main(void)
             // TODO: bldc packets
         }
     }
+    MotorControl_UpdateMotors();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
