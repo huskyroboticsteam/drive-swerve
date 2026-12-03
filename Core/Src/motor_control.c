@@ -3,7 +3,7 @@
 
 MotorControl_State_t MotorControl_states[MOTOR_COUNT] = {0};
 
-void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config) {
+void MotorControl_Init(MotorId_t id, HallConfig_t hall_config, Drv8323_t drv_config) {
     Hall_Init(id, hall_config);
     Drv8323_Init(id, drv_config);
 
@@ -13,7 +13,7 @@ void MotorControl_Init(size_t id, HallConfig_t hall_config, Drv8323_t drv_config
     };
 }
 
-void MotorControl_Idle(size_t id, GateDriver_t config) {
+void MotorControl_Idle(MotorId_t id, GateDriver_t config) {
     MotorControl_states[id].mode = MOTOR_MODE_IDLE;
     // Set state to hi-z
     Commutation_DrivePin(config.a, GATE_HIZ, 0);
@@ -21,13 +21,13 @@ void MotorControl_Idle(size_t id, GateDriver_t config) {
     Commutation_DrivePin(config.c, GATE_HIZ, 0);
 }
 
-void MotorControl_Foc(size_t id, FocMotor_Config_t config) {
+void MotorControl_Foc(MotorId_t id, FocMotor_Config_t config) {
     Foc_motor_init(id, config);
     // Do this at end in case interrupts are poorly timed
     MotorControl_states[id].mode = MOTOR_MODE_FOC;
 }
 
-void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
+void MotorControl_6step(MotorId_t id, MotorControl_6Step_Config_t config) {
     PID_Init(&MotorControl_states[id].commutation_velocity_pid,
             config.vel_kp, config.vel_ki, config.vel_kd, 0, 1);
     PID_Init(&MotorControl_states[id].commutation_position_pid,
@@ -43,7 +43,25 @@ void MotorControl_6step(size_t id, MotorControl_6Step_Config_t config) {
     MotorControl_states[id].mode = MOTOR_MODE_6STEP;
 }
 
-void MotorControl_SetRaw(size_t id, float raw) {
+void MotorControl_SetEncoder_Hall(MotorId_t id) {
+    MotorControl_states[id].encoder_mode = MOTOR_ENCODER_HALL;
+}
+
+void MotorControl_SetEncoder_Quadrature(MotorId_t id, Quadrature_Encoder_t *enc) {
+    __disable_irq();
+    MotorControl_states[id].encoder_mode = MOTOR_ENCODER_QUADRATURE;
+    MotorControl_states[id].encoder.quadrature = enc;
+    __enable_irq();
+}
+
+void MotorControl_SetEncoder_Absolute(MotorId_t id, Absolute_Encoder_t *enc) {
+    __disable_irq();
+    MotorControl_states[id].encoder_mode = MOTOR_ENCODER_ABSOLUTE;
+    MotorControl_states[id].encoder.absolute = enc;
+    __enable_irq();
+}
+
+void MotorControl_SetRaw(MotorId_t id, float raw) {
     MotorControl_states[id].control_mode = MOTOR_CONTROL_RAW;
     switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP: // duty cycle
@@ -67,21 +85,21 @@ void MotorControl_SetRaw(size_t id, float raw) {
     }
 }
 
-static void MotorControl_UpdateMotorPosition(size_t id) {
+static void MotorControl_UpdateMotorPosition(MotorId_t id) {
     // TODO: measure encoders
     float measured_position = 0;
     float new_velocity = PID_Update(&MotorControl_states[id].commutation_position_pid, measured_position);
     MotorControl_states[id].commutation_velocity_pid.setpoint = new_velocity;
 }
 
-static void MotorControl_UpdateMotorVelocity(size_t id) {
+static void MotorControl_UpdateMotorVelocity(MotorId_t id) {
     // TODO: measure encoders
     float measured_velocity = 0;
     float duty = PID_Update(&MotorControl_states[id].commutation_velocity_pid, measured_velocity);
     Commutation_SetDuty(id, duty);
 }
 
-void MotorControl_SetVelocity(size_t id, float velocity) {
+void MotorControl_SetVelocity(MotorId_t id, float velocity) {
     MotorControl_states[id].control_mode = MOTOR_CONTROL_VELOCITY;
     switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
@@ -104,7 +122,7 @@ void MotorControl_SetVelocity(size_t id, float velocity) {
     }
 }
 
-void MotorControl_SetPosition(size_t id, float position) {
+void MotorControl_SetPosition(MotorId_t id, float position) {
     MotorControl_states[id].control_mode = MOTOR_CONTROL_POSITION;
     switch (MotorControl_states[id].mode) {
         case MOTOR_MODE_6STEP:
