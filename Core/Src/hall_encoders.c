@@ -53,7 +53,7 @@ float Hall_VelocityEstimate(MotorId_t id) {
 // TODO: upgrade to PI based estimation
 float Hall_PositionEstimate(MotorId_t id) {
     __disable_irq();
-    uint8_t phase = __LDREXB(&Hall_curr_phases[id]);
+    uint8_t phase = Hall_curr_phases[id];
     float velocity = Hall_velocities[id];
     float old_time = Hall_times[id];
     __enable_irq();
