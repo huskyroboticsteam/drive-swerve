@@ -52,22 +52,11 @@ float Hall_VelocityEstimate(MotorId_t id) {
 
 // TODO: upgrade to PI based estimation
 float Hall_PositionEstimate(MotorId_t id) {
-    // Atomic fuckery to ensure that we actually get the correct value
-    // Problem case here is if an interrupt fires triggering Hall_Update mid read
-    // Nothing is multithreaded but interrupts are always possible
-    // For this to work, hall updates must have higher interrupt priority than foc
-    int failure;
-    uint8_t phase;
-    float velocity;
-    float old_time;
-    do {
-        // everything here is volatile so compiler won't illegally reorder
-        phase = __LDREXB(&Hall_curr_phases[id]);
-        velocity = Hall_velocities[id];
-        old_time = Hall_times[id];
-        // returns 1 if phase was written too during the gap here
-        failure = __STREXB(phase, &Hall_curr_phases[id]);
-    } while (failure);
+    __disable_irq();
+    uint8_t phase = __LDREXB(&Hall_curr_phases[id]);
+    float velocity = Hall_velocities[id];
+    float old_time = Hall_times[id];
+    __enable_irq();
     // if the velocity is really low, don't try to extrapolate
     if (fabsf(velocity) < 1) {
         return phase * PHASE_TO_EREV;
