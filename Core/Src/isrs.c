@@ -40,7 +40,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     for (MotorId_t i = 0; i < MOTOR_COUNT; i++) {
         if (GPIO_Pin == Drv8323_configs[i].fault_pin) {
-            Commutation_SetDuty(i, 0);
+            MotorControl_Idle(i, gate_drivers[i]);
             uint16_t reg1 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_1);
             uint16_t reg2 = Drv8323_GetRegister(i, DRV8323_REG_FAULT_STATUS_2);
             uint8_t output[] = "(id: x) fault registers: xxxx xxxx\r\n";

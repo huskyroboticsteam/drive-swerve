@@ -32,6 +32,8 @@ extern "C" {
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "stm32g4xx_ll_cordic.h"
+#include "motor_info.h"
+#include "commutation.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -42,6 +44,8 @@ extern "C" {
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN EC */
 extern UART_HandleTypeDef huart5;
+
+extern GateDriver_t gate_drivers[MOTOR_COUNT];
 /* USER CODE END EC */
 
 /* Exported macro ------------------------------------------------------------*/

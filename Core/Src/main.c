@@ -127,6 +127,8 @@ static uint8_t SendAck(CANHandle_t CANHandle, const CANPacket_t *in_packet) {
     return CANSend(CANHandle, &response);
 }
 
+GateDriver_t gate_drivers[MOTOR_COUNT];
+
 /* USER CODE END 0 */
 
 /**
@@ -199,45 +201,48 @@ int main(void)
             .c_gpio_pin = Hall_C_Swer_Pin
   };
   GateDriver_t drive_gatedriver = (GateDriver_t){
-            .a = (PWMPin_t){
-                .tim = INHA_D_TIM,
-                .tim_channel = INHA_D_TIM_CHANNEL,
-                .lo_gpio = INLA_D_GPIO_Port,
-                .lo_gpio_pin = INLA_D_Pin
-            },
-            .b = (PWMPin_t){
-                .tim = INHB_D_TIM,
-                .tim_channel = INHB_D_TIM_CHANNEL,
-                .lo_gpio = INLB_D_GPIO_Port,
-                .lo_gpio_pin = INLB_D_Pin
-            },
-            .c = (PWMPin_t){
-                .tim = INHC_D_TIM,
-                .tim_channel = INHC_D_TIM_CHANNEL,
-                .lo_gpio = INLC_D_GPIO_Port,
-                .lo_gpio_pin = INLC_D_Pin
-            }
+              .a = (PWMPin_t){
+                  .tim = INHA_D_TIM,
+                  .tim_channel = INHA_D_TIM_CHANNEL,
+                  .lo_gpio = INLA_D_GPIO_Port,
+                  .lo_gpio_pin = INLA_D_Pin
+              },
+              .b = (PWMPin_t){
+                  .tim = INHB_D_TIM,
+                  .tim_channel = INHB_D_TIM_CHANNEL,
+                  .lo_gpio = INLB_D_GPIO_Port,
+                  .lo_gpio_pin = INLB_D_Pin
+              },
+              .c = (PWMPin_t){
+                  .tim = INHC_D_TIM,
+                  .tim_channel = INHC_D_TIM_CHANNEL,
+                  .lo_gpio = INLC_D_GPIO_Port,
+                  .lo_gpio_pin = INLC_D_Pin
+              }
   };
   GateDriver_t swerve_gatedriver = (GateDriver_t){
-            .a = (PWMPin_t){
-                .tim = INHA_S_TIM,
-                .tim_channel = INHA_S_TIM_CHANNEL,
-                .lo_gpio = INLA_S_GPIO_Port,
-                .lo_gpio_pin = INLA_S_Pin
-            },
-            .b = (PWMPin_t){
-                .tim = INHB_S_TIM,
-                .tim_channel = INHB_S_TIM_CHANNEL,
-                .lo_gpio = INLB_S_GPIO_Port,
-                .lo_gpio_pin = INLB_S_Pin
-            },
-            .c = (PWMPin_t){
-                .tim = INHC_S_TIM,
-                .tim_channel = INHC_S_TIM_CHANNEL,
-                .lo_gpio = INLC_S_GPIO_Port,
-                .lo_gpio_pin = INLC_S_Pin
-            }
+              .a = (PWMPin_t){
+                  .tim = INHA_S_TIM,
+                  .tim_channel = INHA_S_TIM_CHANNEL,
+                  .lo_gpio = INLA_S_GPIO_Port,
+                  .lo_gpio_pin = INLA_S_Pin
+              },
+              .b = (PWMPin_t){
+                  .tim = INHB_S_TIM,
+                  .tim_channel = INHB_S_TIM_CHANNEL,
+                  .lo_gpio = INLB_S_GPIO_Port,
+                  .lo_gpio_pin = INLB_S_Pin
+              },
+              .c = (PWMPin_t){
+                  .tim = INHC_S_TIM,
+                  .tim_channel = INHC_S_TIM_CHANNEL,
+                  .lo_gpio = INLC_S_GPIO_Port,
+                  .lo_gpio_pin = INLC_S_Pin
+              }
   };
+  //{ [MOTOR_ID_DRIVE] = drive_gatedriver, [MOTOR_ID_SWERVE] = swerve_gatedriver};
+  gate_drivers[MOTOR_ID_DRIVE] = drive_gatedriver;
+  gate_drivers[MOTOR_ID_SWERVE] = swerve_gatedriver;
 
   Drv8323_t drive_drv8323_config = (Drv8323_t){
             .spi = &hspi1,
@@ -266,8 +271,8 @@ int main(void)
 						   LL_CORDIC_SCALE_0,
 						   LL_CORDIC_NBWRITE_1,
 						   LL_CORDIC_NBREAD_2,
-						   LL_CORDIC_INSIZE_16BITS,
-						   LL_CORDIC_OUTSIZE_16BITS);
+						   LL_CORDIC_INSIZE_32BITS,
+						   LL_CORDIC_OUTSIZE_32BITS);
 
   // Initialize motors
   MotorControl_Init(MOTOR_ID_DRIVE, drive_hall_config, drive_drv8323_config);
