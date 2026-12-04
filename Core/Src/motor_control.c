@@ -86,15 +86,15 @@ void MotorControl_SetRaw(MotorId_t id, float raw) {
 }
 
 static void MotorControl_UpdateMotorPosition(MotorId_t id) {
-    // TODO: measure encoders
-    float measured_position = 0;
+    // For now only uses hall
+    float measured_position = Hall_PositionEstimate(id);
     float new_velocity = PID_Update(&MotorControl_states[id].commutation_position_pid, measured_position);
     MotorControl_states[id].commutation_velocity_pid.setpoint = new_velocity;
 }
 
 static void MotorControl_UpdateMotorVelocity(MotorId_t id) {
     // TODO: measure encoders
-    float measured_velocity = 0;
+    float measured_velocity = Hall_VelocityEstimate(id);
     float duty = PID_Update(&MotorControl_states[id].commutation_velocity_pid, measured_velocity);
     Commutation_SetDuty(id, duty);
 }

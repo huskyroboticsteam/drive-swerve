@@ -58,9 +58,9 @@ void Foc_motor_step(MotorId_t id) {
     // Current Sense
     float *currents = (float *)CurrentSense_GetPhaseCurrents(config->current_sense);
 
-    // TODO: Read encoder
-    float position_estimate = 0; // electrical rev
-    float velocity_estimate = 0; // electrical rev / s
+    // For now only reads hall encoders
+    float position_estimate = Hall_PositionEstimate(id); // electrical rev
+    float velocity_estimate = Hall_VelocityEstimate(id); // electrical rev / s
 
     // Outer pid
     if (config->mode == FOC_POSITION && --config->position_pid_counter == 0) {
@@ -77,7 +77,7 @@ void Foc_motor_step(MotorId_t id) {
     // Clarke + park
     position_estimate -= truncf(position_estimate); // remove integer component
     clarkeCurrents_t clarke = clarkeTransform(currents[0], currents[1], currents[2]);
-    parkCurrents_t park = parkTransform(clarke.a, clarke.b, position_estimate);
+    parkCurrents_t park = parkTransform(clarke.a, clarke.b, position_estimate * (2.0 * M_PI));
 
     // Iq + Id PI
     config->id_pid.setpoint = 0; // these are done to hopefully improve inlined behavior
