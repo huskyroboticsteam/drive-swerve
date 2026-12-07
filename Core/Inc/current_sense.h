@@ -19,6 +19,7 @@
 #define A_PER_LSB  (ADC_VREF / ADC_MAX_CNT / (CSA_GAIN * R_SHUNT))
 
 
+<<<<<<< Updated upstream
 typedef struct {
     ADC_HandleTypeDef *hadc; // NULL = slot unused
     uint16_t offset[PHASE_COUNT];
@@ -28,5 +29,10 @@ typedef struct {
 
 HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc);
 HAL_StatusTypeDef CurrentSense_Get(ADC_HandleTypeDef *hadc);
+=======
+HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc, MotorId_t id);
+HAL_StatusTypeDef CurrentSense_Update(MotorId_t id);
+const volatile float *CurrentSense_GetPhaseCurrents(MotorId_t id);
+>>>>>>> Stashed changes
 
 #endif // CURRENT_SENSE_H

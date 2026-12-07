@@ -1,9 +1,18 @@
-#include <current_sense.h>
+#include "current_sense.h"
+#include "motor_info.h"
+
+// Current sense structure declared here for encapsulation
+typedef struct {
+    ADC_HandleTypeDef *hadc; // NULL = slot unused
+    uint16_t offset[PHASE_COUNT];
+    volatile float phase_currents[PHASE_COUNT];
+} ADC_CurrentSense_t;
 
 static ADC_CurrentSense_t cs_table[CURRENT_SENSE_MAX] = {0};
 
 static uint16_t adc_offset[PHASE_COUNT] = {2048, 2048, 2048};
 
+<<<<<<< Updated upstream
 static ADC_CurrentSense_t *find(const ADC_HandleTypeDef *hadc) {
     for (uint32_t i = 0; i < CURRENT_SENSE_MAX; i++) {
         if (cs_table[i].hadc == hadc) return &cs_table[i];
@@ -14,6 +23,13 @@ static ADC_CurrentSense_t *find(const ADC_HandleTypeDef *hadc) {
 static HAL_StatusTypeDef read_raw(ADC_HandleTypeDef *hadc, uint16_t raw[3]) {
     if (HAL_ADCEx_InjectedStart(hadc) != HAL_OK) return HAL_ERROR;
     if (HAL_ADCEx_InjectedPollForConversion(hadc, 2) != HAL_OK) return HAL_TIMEOUT;
+=======
+static HAL_StatusTypeDef read_raw(ADC_HandleTypeDef *hadc, uint16_t raw[PHASE_COUNT]) {
+    HAL_StatusTypeDef status = HAL_ADCEx_InjectedStart(hadc); // Keeps HAL_BUSY Error if present
+    if (status  != HAL_OK) return status;
+    status = HAL_ADCEx_InjectedPollForConversion(hadc, 2); // Keeps HAL_TIMEOUT Error if present
+    if (status != HAL_OK) return status;
+>>>>>>> Stashed changes
 
     raw[0] = (uint16_t)HAL_ADCEx_InjectedGetValue(hadc, ADC_INJECTED_RANK_1);
     raw[1] = (uint16_t)HAL_ADCEx_InjectedGetValue(hadc, ADC_INJECTED_RANK_2);
@@ -22,19 +38,25 @@ static HAL_StatusTypeDef read_raw(ADC_HandleTypeDef *hadc, uint16_t raw[3]) {
 }
 
 // Registers hadc in table, calibrates ADC, measures offsets
-// Call once per ADC after MX_ADCx_Init(), with that driver's gates disabled
-HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc) {
+// Call once per ADC after MX_ADCx_Init(), with driver's gates disabled
+HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc, MotorId_t id) {
 
+	if (id >= MOTOR_COUNT) return HAL_ERROR;
 	if (hadc == NULL) return HAL_ERROR;
-	if (find(hadc) != NULL) return HAL_ERROR; // already registered
+	if (cs_table[id].hadc != NULL) return HAL_ERROR; // already registered
 
-	ADC_CurrentSense_t *cs = find(NULL);
+	ADC_CurrentSense_t *cs = &cs_table[id];
 	if (cs == NULL) return HAL_ERROR;
 
-	uint32_t acc[3] = { 0 };
-	uint16_t raw[3];
+	uint32_t acc[PHASE_COUNT] = { 0 };
+	uint16_t raw[PHASE_COUNT];
 
+<<<<<<< Updated upstream
 	if (HAL_ADCEx_Calibration_Start(&hadc1, ADC_SINGLE_ENDED) != HAL_OK) return HAL_ERROR;
+=======
+	HAL_StatusTypeDef status = HAL_ADCEx_Calibration_Start(hadc, ADC_SINGLE_ENDED);
+	if (status != HAL_OK) return status;
+>>>>>>> Stashed changes
 
 	for (int n = 0; n < 64; n++) {
 		if (read_raw(hadc, raw) != HAL_OK) return HAL_ERROR;
@@ -45,17 +67,19 @@ HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc) {
 		cs->phase_currents[i] = 0.0f;
 	}
 	cs->hadc = hadc;
+
 	return HAL_OK;
 }
 
-HAL_StatusTypeDef CurrentSense_Update(ADC_HandleTypeDef *hadc) {
+HAL_StatusTypeDef CurrentSense_Update(MotorId_t id) {
 
-	if (hadc == NULL) return HAL_ERROR;
-	ADC_CurrentSense_t *cs = find(hadc);
-	if (cs == NULL) return HAL_ERROR; // Not initialized
+	if (id >= MOTOR_COUNT) return HAL_ERROR;
+
+	if (cs_table[id].hadc == NULL) return HAL_ERROR; // Not initialized
+	ADC_CurrentSense_t *cs = &cs_table[id];
 
 	uint16_t raw[PHASE_COUNT];
-	HAL_StatusTypeDef st = read_raw(hadc, raw);
+	HAL_StatusTypeDef st = read_raw(cs->hadc, raw);
 	if (st != HAL_OK) return st;
 
 	for (int i = 0; i < PHASE_COUNT; i++)
@@ -64,10 +88,17 @@ HAL_StatusTypeDef CurrentSense_Update(ADC_HandleTypeDef *hadc) {
 }
 
 // Latest updated currents for A, B, and C
+<<<<<<< Updated upstream
 float CurrentSense_GetPhaseCurrents(ADC_HandleTypeDef *hadc) {
 
 	if (hadc == NULL) return NULL;
 	ADC_CurrentSense_t *cs = find(hadc);
+=======
+const volatile float *CurrentSense_GetPhaseCurrents(MotorId_t id) {
+
+	if (id >= MOTOR_COUNT || cs_table[id].hadc == NULL) return NULL;
+	ADC_CurrentSense_t *cs = &cs_table[id];
+>>>>>>> Stashed changes
 	return (cs != NULL) ? cs->phase_currents : NULL;
 }
 
