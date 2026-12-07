@@ -29,6 +29,7 @@ float Absolute_Encoder_GetPosition(Absolute_Encoder_t *enc);
 void Quadrature_EncoderInit(Quadrature_Encoder_t *enc, TIM_HandleTypeDef *htim);
 void Quadrature_EncoderUpdate(Quadrature_Encoder_t *enc);
 int32_t Quadrature_GetPosition(Quadrature_Encoder_t *enc);
+float Quadrature_GetVelocity(Quadrature_Encoder_t *enc);
 void Quadrature_HAL_TIM_PeriodElapsedCallback(int index);
 
 #endif // __REV_THROUGHBORE_ENCODER_H

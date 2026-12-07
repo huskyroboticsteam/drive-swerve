@@ -3,14 +3,9 @@
 
 #include <stdint.h>
 #include "stm32g4xx_hal.h"
+#include "motor_info.h"
 
-#define CURRENT_SENSE_MAX 2u // translation + rotation
-#define GATE_DRIVER_COUNT 3u
-
-#define DRIVER_ID_DRIVE 0u // might not need
-#define DRIVER_ID_SWERVE 1u // might not need
-
-#define PHASE_COUNT 3u // might not need
+#define PHASE_COUNT 3
 
 #define R_SHUNT      0.001f // 1 mohm shunt resistor, might need to  revisit
 #define CSA_GAIN     20.0f // might need to revisit along with shunt resistor
@@ -28,11 +23,16 @@ typedef struct {
 
 
 HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc);
+<<<<<<< HEAD
 HAL_StatusTypeDef CurrentSense_Get(ADC_HandleTypeDef *hadc);
 =======
 HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc, MotorId_t id);
 HAL_StatusTypeDef CurrentSense_Update(MotorId_t id);
 const volatile float *CurrentSense_GetPhaseCurrents(MotorId_t id);
 >>>>>>> Stashed changes
+=======
+HAL_StatusTypeDef CurrentSense_Update(ADC_HandleTypeDef *hadc);
+const volatile float *CurrentSense_GetPhaseCurrents(ADC_HandleTypeDef *hadc);
+>>>>>>> 73da1fc5cbbf13cf541d7b08591153602e430576
 
 #endif // CURRENT_SENSE_H

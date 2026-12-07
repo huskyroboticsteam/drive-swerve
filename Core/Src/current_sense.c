@@ -8,13 +8,11 @@ typedef struct {
     volatile float phase_currents[PHASE_COUNT];
 } ADC_CurrentSense_t;
 
-static ADC_CurrentSense_t cs_table[CURRENT_SENSE_MAX] = {0};
-
-static uint16_t adc_offset[PHASE_COUNT] = {2048, 2048, 2048};
+static ADC_CurrentSense_t cs_table[MOTOR_COUNT] = {0};
 
 <<<<<<< Updated upstream
 static ADC_CurrentSense_t *find(const ADC_HandleTypeDef *hadc) {
-    for (uint32_t i = 0; i < CURRENT_SENSE_MAX; i++) {
+    for (uint32_t i = 0; i < MOTOR_COUNT; i++) {
         if (cs_table[i].hadc == hadc) return &cs_table[i];
     }
     return NULL;
@@ -51,12 +49,16 @@ HAL_StatusTypeDef CurrentSense_Init(ADC_HandleTypeDef *hadc, MotorId_t id) {
 	uint32_t acc[PHASE_COUNT] = { 0 };
 	uint16_t raw[PHASE_COUNT];
 
+<<<<<<< HEAD
 <<<<<<< Updated upstream
 	if (HAL_ADCEx_Calibration_Start(&hadc1, ADC_SINGLE_ENDED) != HAL_OK) return HAL_ERROR;
 =======
 	HAL_StatusTypeDef status = HAL_ADCEx_Calibration_Start(hadc, ADC_SINGLE_ENDED);
 	if (status != HAL_OK) return status;
 >>>>>>> Stashed changes
+=======
+	if (HAL_ADCEx_Calibration_Start(hadc, ADC_SINGLE_ENDED) != HAL_OK) return HAL_ERROR;
+>>>>>>> 73da1fc5cbbf13cf541d7b08591153602e430576
 
 	for (int n = 0; n < 64; n++) {
 		if (read_raw(hadc, raw) != HAL_OK) return HAL_ERROR;
@@ -83,11 +85,12 @@ HAL_StatusTypeDef CurrentSense_Update(MotorId_t id) {
 	if (st != HAL_OK) return st;
 
 	for (int i = 0; i < PHASE_COUNT; i++)
-		cs->phase_currents[i] = (float)((int32_t)adc_offset[i] - (int32_t)raw[i]) * A_PER_LSB;
+		cs->phase_currents[i] = (float)((int32_t)cs->offset[i] - (int32_t)raw[i]) * A_PER_LSB;
 	return HAL_OK;
 }
 
 // Latest updated currents for A, B, and C
+<<<<<<< HEAD
 <<<<<<< Updated upstream
 float CurrentSense_GetPhaseCurrents(ADC_HandleTypeDef *hadc) {
 
@@ -100,6 +103,13 @@ const volatile float *CurrentSense_GetPhaseCurrents(MotorId_t id) {
 	ADC_CurrentSense_t *cs = &cs_table[id];
 >>>>>>> Stashed changes
 	return (cs != NULL) ? cs->phase_currents : NULL;
+=======
+const volatile float *CurrentSense_GetPhaseCurrents(ADC_HandleTypeDef *hadc) {
+
+	if (hadc == NULL) return NULL;
+	ADC_CurrentSense_t *cs = find(hadc);
+	return (cs != NULL) ? cs -> phase_currents : NULL;
+>>>>>>> 73da1fc5cbbf13cf541d7b08591153602e430576
 }
 
 
