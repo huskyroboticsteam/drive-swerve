@@ -57,9 +57,21 @@ void Commutation_UpdateGateDriver(MotorId_t id, HallState_t state) {
 void Commutation_Init(MotorId_t id, GateDriver_t config) {
     configs[id] = config;
     Commutation_SetGateStates(id, commutation_map[0]);
-    HAL_TIM_PWM_Start(config.a.tim, config.a.tim_channel);
-    HAL_TIM_PWM_Start(config.b.tim, config.b.tim_channel);
-    HAL_TIM_PWM_Start(config.c.tim, config.c.tim_channel);
+    if (config.c.channel_n) {
+        HAL_TIMEx_PWMN_Start(config.c.tim, config.c.tim_channel);
+    } else {
+        HAL_TIM_PWM_Start(config.c.tim, config.c.tim_channel);
+    }
+    if (config.b.channel_n) {
+        HAL_TIMEx_PWMN_Start(config.b.tim, config.b.tim_channel);
+    } else {
+        HAL_TIM_PWM_Start(config.b.tim, config.b.tim_channel);
+    }
+    if (config.a.channel_n) {
+        HAL_TIMEx_PWMN_Start(config.a.tim, config.a.tim_channel);
+    } else {
+        HAL_TIM_PWM_Start(config.a.tim, config.a.tim_channel);
+    }
 }
 
 void Commutation_SetDuty(MotorId_t id, float duty) {

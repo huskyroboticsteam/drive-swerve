@@ -2,6 +2,7 @@
 #define __COMMUTATION_H
 
 #include <stdint.h>
+#include <stdbool.h>
 #include "hall_encoders.h"
 #include "motor_info.h"
 #include "stm32g4xx_hal.h"
@@ -11,6 +12,7 @@ typedef struct {
     uint32_t tim_channel;
     GPIO_TypeDef *lo_gpio;
     uint16_t lo_gpio_pin;
+    bool channel_n;
 } PWMPin_t;
 
 typedef struct {

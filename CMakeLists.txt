@@ -76,6 +76,8 @@ target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
     -Wall
     -Wextra
     -pedantic
+    -Og
+    -g
 )
 
 # Remove wrong libob.a library dependency when using cpp files
