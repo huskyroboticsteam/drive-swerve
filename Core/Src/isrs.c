@@ -6,6 +6,7 @@
 #include "motor_control.h"
 #include "motor_info.h"
 #include "global_timer.h"
+#include "foc.h"
 #include <stdio.h>
 
 static void ReadHall(size_t id) {
@@ -13,9 +14,6 @@ static void ReadHall(size_t id) {
     if (MotorControl_states[id].mode == MOTOR_MODE_6STEP) {
         Commutation_UpdateGateDriver(id, state);
     }
-    // TODO: extract velocity information
-    // TODO: store results somewhere accessable to foc and commutation pid
-
 }
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
@@ -27,7 +25,14 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-	for (int i = 0; i < QUADRATURE_COUNT; ++i) {
+    for (MotorId_t i = 0; i < MOTOR_COUNT; ++i) {
+        if (htim == Foc_motors[i].gate_driver.c.tim) {
+            if (MotorControl_states[i].mode == MOTOR_MODE_FOC) {
+                Foc_motor_step(i);
+            }
+        }
+    }
+	for (size_t i = 0; i < QUADRATURE_COUNT; ++i) {
 		if (htim == tim_list[i]->htim) {
 			Quadrature_HAL_TIM_PeriodElapsedCallback(i);
 		}

@@ -42,7 +42,7 @@ typedef struct {
 extern volatile FocMotor_t Foc_motors[MOTOR_COUNT];
 
 // Initializes a motor to run using FOC
-// current sense should be configured before this
+// current sense should not be configured before this
 // Gate driver chip should be configured after this
 void Foc_motor_init(MotorId_t id, FocMotor_Config_t config);
 
