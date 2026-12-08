@@ -90,7 +90,18 @@ void Foc_motor_step(MotorId_t id) {
     clarkeCurrents_t clarke_duties = inversePark(d, q, position_estimate);
     rawCurrents_t duties = inverseClarke(clarke_duties.a, clarke_duties.b);
 
-    // svpwm
+    // spwm -> svpwm
+    float v_max = duties.a > duties.b ? duties.a : duties.b;
+    v_max = v_max > duties.c ? v_max : duties.c;
+    float v_min = duties.a < duties.b ? duties.a : duties.b;
+    v_min = v_min < duties.c ? v_min : duties.c;
+
+    // svpwm zero point
+    float v_offset = (v_min + v_max) / 2;
+    duties.a -= v_offset;
+    duties.b -= v_offset;
+    duties.c -= v_offset;
+
     // pwm is center aligned and all are in phase
     duties.a = clamp(duties.a, 0, 0.95);
     duties.b = clamp(duties.b, 0, 0.95);
