@@ -229,6 +229,20 @@ void TIM2_IRQHandler(void)
 }
 
 /**
+  * @brief This function handles TIM8 update interrupt.
+  */
+void TIM8_UP_IRQHandler(void)
+{
+  /* USER CODE BEGIN TIM8_UP_IRQn 0 */
+
+  /* USER CODE END TIM8_UP_IRQn 0 */
+  HAL_TIM_IRQHandler(&htim8);
+  /* USER CODE BEGIN TIM8_UP_IRQn 1 */
+
+  /* USER CODE END TIM8_UP_IRQn 1 */
+}
+
+/**
   * @brief This function handles TIM8 capture compare interrupt.
   */
 void TIM8_CC_IRQHandler(void)
