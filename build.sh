@@ -8,7 +8,7 @@ cd $SCRIPTPATH
 if [[ "$1" == "release" ]]; then
     cmake -Bbuild -DCMAKE_BUILD_TYPE=release -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake && cmake --build build
 else
-    cmake -Bbuild -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake && cmake --build build
+    cmake -Bbuild -DCMAKE_BUILD_TYPE=debug -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake && cmake --build build
 fi
 # Convert .elf into .bin for flashing
 arm-none-eabi-objcopy -O binary build/drive-swerve.elf build/drive-swerve.bin

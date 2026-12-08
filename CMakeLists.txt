@@ -73,11 +73,11 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Options for gcc
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
+    $<$<CONFIG:Release>:-O3 -flto>
+    $<$<CONFIG:Debug>:-Og -g>
     -Wall
     -Wextra
     -pedantic
-    -Og
-    -g
 )
 
 # Remove wrong libob.a library dependency when using cpp files
