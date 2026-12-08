@@ -266,9 +266,9 @@ int main(void)
   };
 
   // Add drive timer phase offset
-  __HAL_TIM_SET_COUNTER(INHA_D_TIM, 8500);
-  __HAL_TIM_SET_COUNTER(INHB_D_TIM, 8500);
-  __HAL_TIM_SET_COUNTER(INHC_D_TIM, 8500);
+  __HAL_TIM_SET_COUNTER(INHA_D_TIM, __HAL_TIM_GET_AUTORELOAD(INHA_D_TIM));
+  __HAL_TIM_SET_COUNTER(INHB_D_TIM, __HAL_TIM_GET_AUTORELOAD(INHB_D_TIM));
+  __HAL_TIM_SET_COUNTER(INHC_D_TIM, __HAL_TIM_GET_AUTORELOAD(INHC_D_TIM));
 
   CANInit(CANHandle, &CANDevice);
 
@@ -281,13 +281,13 @@ int main(void)
 						   LL_CORDIC_INSIZE_32BITS,
 						   LL_CORDIC_OUTSIZE_32BITS);
 
-  // Initialize motors
-  MotorControl_Init(MOTOR_ID_DRIVE, drive_hall_config, drive_drv8323_config);
-  MotorControl_Idle(MOTOR_ID_DRIVE, drive_gatedriver);
+  // Initialize motors (swerve must be initialized before drive for slave timer reasons)
   MotorControl_Init(MOTOR_ID_SWERVE, swerve_hall_config, swerve_drv8323_config);
   MotorControl_Idle(MOTOR_ID_SWERVE, swerve_gatedriver);
-  //Commutation_Init(1, drive_gatedriver);
+  MotorControl_Init(MOTOR_ID_DRIVE, drive_hall_config, drive_drv8323_config);
+  MotorControl_Idle(MOTOR_ID_DRIVE, drive_gatedriver);
   //Commutation_Init(0, swerve_gatedriver);
+  //Commutation_Init(1, drive_gatedriver);
   //Commutation_DrivePin(swerve_gatedriver.a, GATE_PWM, 0.75);
   //Commutation_DrivePin(swerve_gatedriver.b, GATE_PWM, 0.5);
   //Commutation_DrivePin(swerve_gatedriver.c, GATE_PWM, 0.25);
@@ -776,8 +776,8 @@ static void MX_TIM1_Init(void)
   /* USER CODE END TIM1_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
-  TIM_SlaveConfigTypeDef sSlaveConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIM_IC_InitTypeDef sConfigIC = {0};
   TIM_OC_InitTypeDef sConfigOC = {0};
   TIM_BreakDeadTimeConfigTypeDef sBreakDeadTimeConfig = {0};
 
@@ -800,20 +800,26 @@ static void MX_TIM1_Init(void)
   {
     Error_Handler();
   }
+  if (HAL_TIM_IC_Init(&htim1) != HAL_OK)
+  {
+    Error_Handler();
+  }
   if (HAL_TIM_PWM_Init(&htim1) != HAL_OK)
   {
     Error_Handler();
   }
-  sSlaveConfig.SlaveMode = TIM_SLAVEMODE_TRIGGER;
-  sSlaveConfig.InputTrigger = TIM_TS_ITR2;
-  if (HAL_TIM_SlaveConfigSynchro(&htim1, &sSlaveConfig) != HAL_OK)
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_ENABLE;
+  sMasterConfig.MasterOutputTrigger2 = TIM_TRGO2_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_ENABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim1, &sMasterConfig) != HAL_OK)
   {
     Error_Handler();
   }
-  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
-  sMasterConfig.MasterOutputTrigger2 = TIM_TRGO2_RESET;
-  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
-  if (HAL_TIMEx_MasterConfigSynchronization(&htim1, &sMasterConfig) != HAL_OK)
+  sConfigIC.ICPolarity = TIM_INPUTCHANNELPOLARITY_RISING;
+  sConfigIC.ICSelection = TIM_ICSELECTION_DIRECTTI;
+  sConfigIC.ICPrescaler = TIM_ICPSC_DIV1;
+  sConfigIC.ICFilter = 0;
+  if (HAL_TIM_IC_ConfigChannel(&htim1, &sConfigIC, TIM_CHANNEL_1) != HAL_OK)
   {
     Error_Handler();
   }
@@ -901,7 +907,7 @@ static void MX_TIM2_Init(void)
     Error_Handler();
   }
   sSlaveConfig.SlaveMode = TIM_SLAVEMODE_TRIGGER;
-  sSlaveConfig.InputTrigger = TIM_TS_ITR2;
+  sSlaveConfig.InputTrigger = TIM_TS_ITR0;
   if (HAL_TIM_SlaveConfigSynchro(&htim2, &sSlaveConfig) != HAL_OK)
   {
     Error_Handler();
@@ -948,6 +954,7 @@ static void MX_TIM3_Init(void)
   /* USER CODE END TIM3_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_SlaveConfigTypeDef sSlaveConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
   TIM_OC_InitTypeDef sConfigOC = {0};
 
@@ -973,8 +980,14 @@ static void MX_TIM3_Init(void)
   {
     Error_Handler();
   }
-  sMasterConfig.MasterOutputTrigger = TIM_TRGO_ENABLE;
-  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_ENABLE;
+  sSlaveConfig.SlaveMode = TIM_SLAVEMODE_TRIGGER;
+  sSlaveConfig.InputTrigger = TIM_TS_ITR0;
+  if (HAL_TIM_SlaveConfigSynchro(&htim3, &sSlaveConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
   if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK)
   {
     Error_Handler();
@@ -1206,7 +1219,7 @@ static void MX_TIM8_Init(void)
     Error_Handler();
   }
   sSlaveConfig.SlaveMode = TIM_SLAVEMODE_TRIGGER;
-  sSlaveConfig.InputTrigger = TIM_TS_ITR2;
+  sSlaveConfig.InputTrigger = TIM_TS_ITR0;
   if (HAL_TIM_SlaveConfigSynchro(&htim8, &sSlaveConfig) != HAL_OK)
   {
     Error_Handler();
