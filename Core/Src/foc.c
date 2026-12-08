@@ -22,7 +22,7 @@ void Foc_motor_init(MotorId_t id, FocMotor_Config_t config) {
     result.velocity_pid_counter = 1;
     result.position_pid_counter = 1;
 
-    result.current_sense = config.current_sense;
+    CurrentSense_Init(config.current_sense, id);
     result.gate_driver = config.pwm_pins;
     result.mode = FOC_DISABLED;
 
@@ -56,7 +56,7 @@ void Foc_motor_step(MotorId_t id) {
         return;
     }
     // Current Sense
-    float *currents = (float *)CurrentSense_GetPhaseCurrents(config->current_sense);
+    float *currents = (float *)CurrentSense_GetPhaseCurrents(id);
 
     // For now only reads hall encoders
     float position_estimate = Hall_PositionEstimate(id); // electrical rev

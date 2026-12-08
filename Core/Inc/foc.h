@@ -18,7 +18,6 @@ typedef struct {
     PID_Controller_t id_pid;
     uint32_t velocity_pid_counter; // whenever this hits 0, do iteration of pid loop
     uint32_t position_pid_counter; // reset to PID_FREQUENCY and decrement once each time iq_pid loop is done
-    ADC_HandleTypeDef *current_sense;
     GateDriver_t gate_driver;
     enum {
         FOC_DISABLED,
@@ -36,7 +35,7 @@ typedef struct {
     float iq_kp, iq_ki;
     float min_iq, max_iq;
     float id_kp, id_ki;
-    ADC_HandleTypeDef *current_sense; // must be preconfigured
+    ADC_HandleTypeDef *current_sense; // will initialize on foc init
     GateDriver_t pwm_pins;
 } FocMotor_Config_t;
 
