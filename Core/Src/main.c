@@ -88,9 +88,14 @@ UART_HandleTypeDef huart3;
 
 /* USER CODE BEGIN PV */
 CANHandle_t CANHandle = &hfdcan1;
-CANDevice_t CANDevice = {
+// TODO: properly config these device ids
+CANDevice_t CANDriveDevice = {
     .motorDomain = 1,
     .deviceUUID = CAN_UUID_BLDC_FRONT_TIRE_LEFT
+};
+CANDevice_t CANSwerveDevice = {
+    .motorDomain = 1,
+    .deviceUUID = CAN_UUID_BLDC_FRONT_TIRE_RIGHT
 };
 
 /* USER CODE END PV */
@@ -270,7 +275,23 @@ int main(void)
   __HAL_TIM_SET_COUNTER(INHB_D_TIM, __HAL_TIM_GET_AUTORELOAD(INHB_D_TIM));
   __HAL_TIM_SET_COUNTER(INHC_D_TIM, __HAL_TIM_GET_AUTORELOAD(INHC_D_TIM));
 
-  CANInit(CANHandle, &CANDevice);
+  CANInit(CANHandle, &CANDriveDevice);
+
+  // This code adds an additional filter for all packets directed to the swerve device
+  // Based on code from double can odrive and can26
+  // Filters can only be updated while can is stopped
+  HAL_FDCAN_Stop(CANHandle);
+
+  FDCAN_FilterTypeDef filterConfig;
+  filterConfig.IdType = FDCAN_STANDARD_ID;
+  filterConfig.FilterIndex = 4;
+  filterConfig.FilterType = FDCAN_FILTER_MASK;
+  filterConfig.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
+  filterConfig.FilterID1 = CANSwerveDevice.deviceUUID << 3;
+  filterConfig.FilterID2 = 0x7F << 3;
+
+  HAL_FDCAN_ConfigFilter(CANHandle, &filterConfig);
+  HAL_FDCAN_Start(CANHandle);
 
   /* Configure CORDIC peripheral */
   LL_CORDIC_Config(CORDIC, LL_CORDIC_FUNCTION_COSINE,
@@ -710,7 +731,7 @@ static void MX_FDCAN1_Init(void)
   hfdcan1.Init.DataSyncJumpWidth = 1;
   hfdcan1.Init.DataTimeSeg1 = 1;
   hfdcan1.Init.DataTimeSeg2 = 1;
-  hfdcan1.Init.StdFiltersNbr = 0;
+  hfdcan1.Init.StdFiltersNbr = 5;
   hfdcan1.Init.ExtFiltersNbr = 0;
   hfdcan1.Init.TxFifoQueueMode = FDCAN_TX_FIFO_OPERATION;
   if (HAL_FDCAN_Init(&hfdcan1) != HAL_OK)
