@@ -32,9 +32,10 @@ void Foc_motor_init(MotorId_t id, FocMotor_Config_t config) {
     Commutation_DrivePin(result.gate_driver.c, GATE_HIZ, 0);
 
     // Start pwm
-    HAL_TIM_PWM_Start(result.gate_driver.a.tim, result.gate_driver.a.tim_channel);
-    HAL_TIM_PWM_Start(result.gate_driver.b.tim, result.gate_driver.b.tim_channel);
-    HAL_TIM_PWM_Start(result.gate_driver.c.tim, result.gate_driver.c.tim_channel);
+    GateDriver_t gd = result.gate_driver;
+    (gd.c.channel_n ? HAL_TIMEx_PWMN_Start : HAL_TIM_PWM_Start)(gd.c.tim, gd.c.tim_channel);
+    (gd.b.channel_n ? HAL_TIMEx_PWMN_Start : HAL_TIM_PWM_Start)(gd.b.tim, gd.b.tim_channel);
+    (gd.a.channel_n ? HAL_TIMEx_PWMN_Start : HAL_TIM_PWM_Start)(gd.a.tim, gd.a.tim_channel);
     Foc_motors[id] = result;
 }
 
