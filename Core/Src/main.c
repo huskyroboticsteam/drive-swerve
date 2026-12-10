@@ -128,8 +128,18 @@ static void MX_TIM6_Init(void);
 static uint8_t SendAck(CANHandle_t CANHandle, const CANPacket_t *in_packet) {
     CANDevice_t receiver = in_packet->device;
     CANDevice_t sender = (CANDevice_t){.deviceUUID = in_packet->senderUUID};
+    if (receiver.deviceUUID == CAN_UUID_BROADCAST) {
+        CANPacket_t response1 = CANUniversalPacket_Acknowledge(CANDriveDevice, sender, false, in_packet->command & 0x7F);
+        CANPacket_t response2 = CANUniversalPacket_Acknowledge(CANSwerveDevice, sender, false, in_packet->command & 0x7F);
+        CANSend(CANHandle, &response1);
+        return CANSend(CANHandle, &response2);
+    }
     CANPacket_t response = CANUniversalPacket_Acknowledge(receiver, sender, false, in_packet->command & 0x7F);
     return CANSend(CANHandle, &response);
+}
+
+static bool Matches(CANDevice_t target, CANDevice_t device) {
+    return target.deviceUUID == CAN_UUID_BROADCAST || target.deviceUUID == device.deviceUUID;
 }
 
 GateDriver_t gate_drivers[MOTOR_COUNT];
@@ -332,14 +342,28 @@ int main(void)
                 if (ack) {
                     CANUniversalPacket_GetFirmwareVersion_Decoded_t decoded =
                         CANUniversalPacket_GetFirmwareVersion_Decode(&packet);
-                    CANPacket_t response = CANUniversalPacket_FirmwareVersion(decoded.receiver, decoded.sender, "d&s", 0);
-                    CANSend(CANHandle, &response);
-
+                    if (Matches(decoded.receiver, CANDriveDevice)) {
+                        CANPacket_t response =
+                            CANUniversalPacket_FirmwareVersion(decoded.receiver, decoded.sender, "drv", 0);
+                        CANSend(CANHandle, &response);
+                    }
+                    if (Matches(decoded.receiver, CANSwerveDevice)) {
+                        CANPacket_t response =
+                            CANUniversalPacket_FirmwareVersion(decoded.receiver, decoded.sender, "swrv", 0);
+                        CANSend(CANHandle, &response);
+                    }
                 }
                 break;
             }
             case CAN_COMMAND_ID__E_STOP: {
-                // TODO: do estop things
+                CANUniversalPacket_EStop_Decoded_t decoded =
+                    CANUniversalPacket_EStop_Decode(&packet);
+                if (Matches(decoded.receiver, CANDriveDevice)) {
+                    MotorControl_Idle(MOTOR_ID_DRIVE, drive_gatedriver);
+                }
+                if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    MotorControl_Idle(MOTOR_ID_SWERVE, swerve_gatedriver);
+                }
                 if (ack) SendAck(CANHandle, &packet);
                 break;
             }
