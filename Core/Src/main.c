@@ -33,6 +33,7 @@ typedef struct {
     FocMotor_Config_t config_foc;
     MotorControl_6Step_Config_t config_6step;
     float gear_ratio;
+    float pole_pairs;
     bool use_foc;
 } MotorConfig_t;
 
@@ -407,12 +408,17 @@ int main(void)
                     CANMotorPacket_BLDC_SetInputVelocity_Decode(&packet);
                 if (Matches(decoded.receiver, CANDriveDevice)) {
                     Deidle(MOTOR_ID_DRIVE);
-                    MotorControl_SetVelocity(MOTOR_ID_DRIVE, decoded.velocity);
+                    MotorConfig_t *config = motors + MOTOR_ID_DRIVE;
+                    float true_vel = decoded.velocity * config->gear_ratio * config->pole_pairs;
+                    MotorControl_SetVelocity(MOTOR_ID_DRIVE, true_vel);
                 }
                 if (Matches(decoded.receiver, CANSwerveDevice)) {
                     Deidle(MOTOR_ID_SWERVE);
-                    MotorControl_SetVelocity(MOTOR_ID_SWERVE, decoded.velocity);
+                    MotorConfig_t *config = motors + MOTOR_ID_SWERVE;
+                    float true_vel = decoded.velocity * config->gear_ratio * config->pole_pairs;
+                    MotorControl_SetVelocity(MOTOR_ID_SWERVE, true_vel);
                 }
+                if (ack) SendAck(CANHandle, &packet);
                 break;
             }
             case CAN_COMMAND_ID__BLDC_INPUT_POSITION: {
@@ -420,12 +426,17 @@ int main(void)
                     CANMotorPacket_BLDC_SetInputPosition_Decode(&packet);
                 if (Matches(decoded.receiver, CANDriveDevice)) {
                     Deidle(MOTOR_ID_DRIVE);
-                    MotorControl_SetPosition(MOTOR_ID_DRIVE, decoded.position);
+                    MotorConfig_t *config = motors + MOTOR_ID_DRIVE;
+                    float true_pos = decoded.position * config->gear_ratio * config->pole_pairs;
+                    MotorControl_SetPosition(MOTOR_ID_DRIVE, true_pos);
                 }
                 if (Matches(decoded.receiver, CANSwerveDevice)) {
                     Deidle(MOTOR_ID_SWERVE);
-                    MotorControl_SetPosition(MOTOR_ID_SWERVE, decoded.position);
+                    MotorConfig_t *config = motors + MOTOR_ID_SWERVE;
+                    float true_pos = decoded.position * config->gear_ratio * config->pole_pairs;
+                    MotorControl_SetPosition(MOTOR_ID_SWERVE, true_pos);
                 }
+                if (ack) SendAck(CANHandle, &packet);
                 break;
             }
             // TODO: bldc config packets
