@@ -33,7 +33,7 @@ typedef struct {
     FocMotor_Config_t config_foc;
     MotorControl_6Step_Config_t config_6step;
     float gear_ratio;
-    float pole_pairs;
+    int pole_pairs;
     bool use_foc;
 } MotorConfig_t;
 
@@ -347,6 +347,49 @@ int main(void)
 
   // Initialize Global Timer
   GlobalTimer_Init(&htim6);
+
+  motors[MOTOR_ID_DRIVE] = (MotorConfig_t){
+      .config_foc = {
+          .position_kp = 1, .position_ki = 0, .position_kd = 0,
+          .velocity_kp = 1, .velocity_ki = 0, .velocity_kd = 0,
+          .min_velocity = -1, .max_velocity = 1,
+          .iq_kp = 1, .iq_ki = 0,
+          .min_iq = -5, .max_iq = 5,
+          .id_kp = 1, .id_ki = 0,
+          .current_sense = &hadc2,
+          .pwm_pins = drive_gatedriver
+      },
+      .config_6step = {
+          .gate_driver = drive_gatedriver,
+          .vel_kp = 1, .vel_ki = 0, .vel_kd = 0,
+          .vel_min = -1, .vel_max = 1,
+          .pos_kp = 1, .pos_ki = 0, .pos_kd = 0
+      },
+      .gear_ratio = 75, // per becca forwarded message
+      .pole_pairs = 7,
+      .use_foc = true
+  };
+  motors[MOTOR_ID_SWERVE] = (MotorConfig_t){
+      .config_foc = {
+          .position_kp = 1, .position_ki = 0, .position_kd = 0,
+          .velocity_kp = 1, .velocity_ki = 0, .velocity_kd = 0,
+          .min_velocity = -1, .max_velocity = 1,
+          .iq_kp = 1, .iq_ki = 0,
+          .min_iq = -5, .max_iq = 5,
+          .id_kp = 1, .id_ki = 0,
+          .current_sense = &hadc1,
+          .pwm_pins = drive_gatedriver
+      },
+      .config_6step = {
+          .gate_driver = swerve_gatedriver,
+          .vel_kp = 1, .vel_ki = 0, .vel_kd = 0,
+          .vel_min = -1, .vel_max = 1,
+          .pos_kp = 1, .pos_ki = 0, .pos_kd = 0
+      },
+      .gear_ratio = 60, // per becca forwarded message
+      .pole_pairs = 7,
+      .use_foc = true
+  };
 
   // Start motors
   Deidle(MOTOR_ID_DRIVE);
