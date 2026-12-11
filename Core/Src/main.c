@@ -365,14 +365,48 @@ int main(void)
                     MotorControl_Idle(MOTOR_ID_SWERVE, swerve_gatedriver);
                 }
                 if (ack) SendAck(CANHandle, &packet);
+                // TODO: disable motor driver
                 break;
             }
+            case CAN_COMMAND_ID__BLDC_IDLE: {
+                CANMotorPacket_BLDC_SetIdle_Decoded_t decoded =
+                    CANMotorPacket_BLDC_SetIdle_Decode(&packet);
+                if (Matches(decoded.receiver, CANDriveDevice)) {
+                    MotorControl_Idle(MOTOR_ID_DRIVE, drive_gatedriver);
+                }
+                if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    MotorControl_Idle(MOTOR_ID_SWERVE, swerve_gatedriver);
+                }
+                if (ack) SendAck(CANHandle, &packet);
+                break;
+            }
+            case CAN_COMMAND_ID__BLDC_INPUT_VELOCITY: {
+                CANMotorPacket_BLDC_SetInputVelocity_Decoded_t decoded =
+                    CANMotorPacket_BLDC_SetInputVelocity_Decode(&packet);
+                if (Matches(decoded.receiver, CANDriveDevice)) {
+                    MotorControl_SetVelocity(MOTOR_ID_DRIVE, decoded.velocity);
+                }
+                if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    MotorControl_SetVelocity(MOTOR_ID_SWERVE, decoded.velocity);
+                }
+                break;
+            }
+            case CAN_COMMAND_ID__BLDC_INPUT_POSITION: {
+                CANMotorPacket_BLDC_SetInputPosition_Decoded_t decoded =
+                    CANMotorPacket_BLDC_SetInputPosition_Decode(&packet);
+                if (Matches(decoded.receiver, CANDriveDevice)) {
+                    MotorControl_SetPosition(MOTOR_ID_DRIVE, decoded.position);
+                }
+                if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    MotorControl_SetPosition(MOTOR_ID_SWERVE, decoded.position);
+                }
+                break;
+            }
+            // TODO: bldc config packets
             // TODO: encoder packets
-            // TODO: bldc packets
         }
     }
-    //MotorControl_UpdateMotors();
-    HAL_Delay(1);
+    MotorControl_UpdateMotors();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
