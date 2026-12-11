@@ -29,6 +29,12 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+typedef struct {
+    FocMotor_Config_t config_foc;
+    MotorControl_6Step_Config_t config_6step;
+    float gear_ratio;
+    bool use_foc;
+} MotorConfig_t;
 
 /* USER CODE END PTD */
 
@@ -124,6 +130,9 @@ static void MX_TIM6_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+GateDriver_t gate_drivers[MOTOR_COUNT];
+static MotorConfig_t motors[MOTOR_COUNT];
+
 // Sends a general acknowlegement packet with success
 static uint8_t SendAck(CANHandle_t CANHandle, const CANPacket_t *in_packet) {
     CANDevice_t receiver = in_packet->device;
@@ -142,7 +151,16 @@ static bool Matches(CANDevice_t target, CANDevice_t device) {
     return target.deviceUUID == CAN_UUID_BROADCAST || target.deviceUUID == device.deviceUUID;
 }
 
-GateDriver_t gate_drivers[MOTOR_COUNT];
+static void Deidle(MotorId_t motor) {
+    if (MotorControl_states[motor].mode == MOTOR_MODE_IDLE) {
+        if (motors[motor].use_foc) {
+            MotorControl_Foc(motor, motors[motor].config_foc);
+        } else {
+            MotorControl_6step(motor, motors[motor].config_6step);
+        }
+    }
+}
+
 
 /* USER CODE END 0 */
 
@@ -329,6 +347,10 @@ int main(void)
   // Initialize Global Timer
   GlobalTimer_Init(&htim6);
 
+  // Start motors
+  Deidle(MOTOR_ID_DRIVE);
+  Deidle(MOTOR_ID_SWERVE);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -384,9 +406,11 @@ int main(void)
                 CANMotorPacket_BLDC_SetInputVelocity_Decoded_t decoded =
                     CANMotorPacket_BLDC_SetInputVelocity_Decode(&packet);
                 if (Matches(decoded.receiver, CANDriveDevice)) {
+                    Deidle(MOTOR_ID_DRIVE);
                     MotorControl_SetVelocity(MOTOR_ID_DRIVE, decoded.velocity);
                 }
                 if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    Deidle(MOTOR_ID_SWERVE);
                     MotorControl_SetVelocity(MOTOR_ID_SWERVE, decoded.velocity);
                 }
                 break;
@@ -395,9 +419,11 @@ int main(void)
                 CANMotorPacket_BLDC_SetInputPosition_Decoded_t decoded =
                     CANMotorPacket_BLDC_SetInputPosition_Decode(&packet);
                 if (Matches(decoded.receiver, CANDriveDevice)) {
+                    Deidle(MOTOR_ID_DRIVE);
                     MotorControl_SetPosition(MOTOR_ID_DRIVE, decoded.position);
                 }
                 if (Matches(decoded.receiver, CANSwerveDevice)) {
+                    Deidle(MOTOR_ID_SWERVE);
                     MotorControl_SetPosition(MOTOR_ID_SWERVE, decoded.position);
                 }
                 break;
